@@ -73,7 +73,8 @@ payments:
     automatic: true
     # New jobs wake the scheduler up. This finds the rest: jobs of a dead worker or of another copy of the app.
     reload-every: 10s
-    workers: 4
+    # Mostly they wait for the ledger. With 4 it was not busy, with 8 nearly (bench/README.md).
+    workers: 8
     # A job belongs to one worker for this long. Must be longer than two slow HTTP calls.
     lease: 60s
   rate-limit:

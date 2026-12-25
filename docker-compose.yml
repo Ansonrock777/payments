@@ -5,10 +5,10 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-payments}
-      POSTGRES_USER: ${POSTGRES_USER:?set it in .env (copy .env.example)}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env (copy .env.example)}
+      POSTGRES_USER: ${POSTGRES_USER:?set it in .env (scripts/new-env.ps1 makes one)}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env (scripts/new-env.ps1 makes one)}
       # Read by db/init/01-roles.sh when it creates the payments_app role.
-      PAYMENTS_APP_PASSWORD: ${PAYMENTS_APP_PASSWORD:?set it in .env (copy .env.example)}
+      PAYMENTS_APP_PASSWORD: ${PAYMENTS_APP_PASSWORD:?set it in .env (scripts/new-env.ps1 makes one)}
     # 5433 and 5434 belong to Project A (D-005).
     ports:
       - "${POSTGRES_PORT:-5435}:5432"
@@ -27,5 +27,78 @@ services:
       retries: 10
       start_period: 10s
 
+  # From here on: only with `docker compose --profile app up`. Everything is reachable from this computer only.
+  api:
+    profiles: ["app"]
+    build: { context: ., target: payment-api }
+    restart: unless-stopped
+    # The bank and the ledger are not in this list on purpose: we start and take payments without the ledger.
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      # Inside Compose every container has its own localhost, so the others are reached by their names.
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-payments}
+      POSTGRES_USER: ${POSTGRES_USER:?set it in .env (scripts/new-env.ps1 makes one)}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env (scripts/new-env.ps1 makes one)}
+      PAYMENTS_APP_PASSWORD: ${PAYMENTS_APP_PASSWORD:?set it in .env (scripts/new-env.ps1 makes one)}
+      PAYMENTS_STAFF_USERNAME: ${PAYMENTS_STAFF_USERNAME:-staff}
+      PAYMENTS_STAFF_PASSWORD: ${PAYMENTS_STAFF_PASSWORD:?set it in .env (scripts/new-env.ps1 makes one)}
+      PAYMENTS_SECRETS_KEY: ${PAYMENTS_SECRETS_KEY:?set it in .env (scripts/new-env.ps1 makes one)}
+      PAYMENTS_BANK_URL: http://bank:8091
+      PAYMENTS_BANK_CALLBACK_SECRET: ${PAYMENTS_BANK_CALLBACK_SECRET:?set it in .env (scripts/new-env.ps1 makes one)}
+      PAYMENTS_LEDGER_URL: http://ledger:8080
+      PAYMENTS_LEDGER_USERNAME: staff
+      PAYMENTS_LEDGER_PASSWORD: ${PAYMENTS_LEDGER_PASSWORD:?set it in .env (scripts/new-env.ps1 makes one)}
+    ports: ["127.0.0.1:8090:8090"]
+    # A shop on this computer gets its messages at http://host.docker.internal:8092/hooks
+    extra_hosts: ["host.docker.internal:host-gateway"]
+
+  bank:
+    profiles: ["app"]
+    build: { context: ., target: fake-bank }
+    restart: unless-stopped
+    environment:
+      BANK_CALLBACK_URL: http://api:8090/bank/callbacks
+      PAYMENTS_BANK_CALLBACK_SECRET: ${PAYMENTS_BANK_CALLBACK_SECRET:?set it in .env (scripts/new-env.ps1 makes one)}
+    ports: ["127.0.0.1:8091:8091"]
+
+  # Project A, built from its own repo, with its own database. Its own Compose and data are never touched.
+  ledger:
+    profiles: ["app"]
+    build: ${LEDGER_PATH:-../ledger}/ledger-api
+    restart: unless-stopped
+    depends_on:
+      ledger-postgres: { condition: service_healthy }
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://ledger-postgres:5432/ledger
+      SPRING_DATASOURCE_USERNAME: ledger_app
+      SPRING_DATASOURCE_PASSWORD: ${LEDGER_APP_PASSWORD:?set it in .env (scripts/new-env.ps1 makes one)}
+      SPRING_FLYWAY_USER: ledger_owner
+      SPRING_FLYWAY_PASSWORD: ${LEDGER_OWNER_PASSWORD:?set it in .env (scripts/new-env.ps1 makes one)}
+      LEDGER_SEED_USER_PASSWORD: ${LEDGER_SEED_USER_PASSWORD:?set it in .env (scripts/new-env.ps1 makes one)}
+      LEDGER_SEED_STAFF_PASSWORD: ${PAYMENTS_LEDGER_PASSWORD:?set it in .env (scripts/new-env.ps1 makes one)}
+    # Not 8080: the ledger may also run by itself.
+    ports: ["127.0.0.1:8093:8080"]
+
+  ledger-postgres:
+    profiles: ["app"]
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ledger
+      POSTGRES_USER: ledger_owner
+      POSTGRES_PASSWORD: ${LEDGER_OWNER_PASSWORD:?set it in .env (scripts/new-env.ps1 makes one)}
+      LEDGER_APP_PASSWORD: ${LEDGER_APP_PASSWORD:?set it in .env (scripts/new-env.ps1 makes one)}
+    volumes:
+      - ledger-pgdata:/var/lib/postgresql
+      - ${LEDGER_PATH:-../ledger}/db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ledger_owner -d ledger"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
 volumes:
   payments-pgdata: {}
+  ledger-pgdata: {}

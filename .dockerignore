@@ -1,0 +1,7 @@
+# Only what the build needs. So .env can never end up in an image.
+*
+!pom.xml
+!fake-bank/pom.xml
+!fake-bank/src/main
+!payment-api/pom.xml
+!payment-api/src/main

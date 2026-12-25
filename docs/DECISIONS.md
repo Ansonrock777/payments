@@ -349,3 +349,27 @@ Why: otherwise the job of the approval woke up during the capture and asked abou
 Nobody was charged twice, because both use the same bank key. But the bank got every question twice.
 Rejected: letting the job look at its own operation. It would still run for nothing on every payment.
 ADR: none.  Decided by: Claude.
+
+## D-057 (2026-12-25, task M8.1) One Dockerfile for both apps
+Decision: one build stage makes both jars, and two small targets hold one jar each. The app user has no rights.
+Why: both apps share one Maven build. Two files would download everything twice.
+Rejected: a Dockerfile in each folder; Spring's image builder (works, but hides what is inside).
+ADR: none.  Decided by: Claude.
+
+## D-058 (2026-12-25, task M8.1) A script makes .env, and Anson runs it
+Decision: `scripts/new-env.ps1` fills every password with a random value. It never overwrites a file or shows a value.
+Why: nine passwords by hand is slow, and people then use easy ones.
+Rejected: default passwords in Compose. They would end up on a real server one day.
+ADR: none.  Decided by: Claude.
+
+## D-059 (2026-12-25, task M8.1) Only this computer can reach the apps
+Decision: Compose opens the ports on 127.0.0.1. The databases of the ledger have no open port at all.
+Why: the fake bank does what it is told, by anybody. It must never be reachable from the network.
+Rejected: open ports with passwords.
+ADR: none.  Decided by: Claude, after the build prompt.
+
+## D-060 (2026-12-25, task M8.2) 8 jobs at the same time instead of 4
+Decision: `payments.jobs.workers` is 8.
+Why: measured. The ledger caught up with 87 entries a second instead of 53, and payments were not slower.
+Rejected: more than 8. The ledger's own limit is about 96 a second.
+ADR: none.  Decided by: Claude, by measuring.

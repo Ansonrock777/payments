@@ -91,6 +91,14 @@ Update this file in the same pull request as the test. **Status** is `todo` or t
 | E45 | A leaked API key is used after it was replaced | Someone else can charge customers | Only the current key's hash is accepted | M3.7 | research | `WebhookTest.aReplacedApiKeyStopsWorkingAtOnce` |
 | E46 | A webhook is sent while its secret is being changed | The shop rejects a real message | Signed with the old and new secret during the overlap | M3.7 | research, [Standard Webhooks](https://github.com/standard-webhooks/standard-webhooks/blob/main/spec/standard-webhooks.md) | `WebhookTest.whileASecretIsBeingReplacedBothSecretsSign` |
 
+## Running it
+
+| ID | What happens | What would go wrong | What handles it | Task | Origin | Status |
+|---|---|---|---|---|---|---|
+| E56 | Payments arrive faster than the ledger writes | Customers wait for the ledger, or entries are lost | Entries are jobs. The backlog waits in the table and is worked off | M8.2 | prompt | `bench/run.ps1 pay` (measured: 8,242 waited, 0 lost) |
+| E57 | The ledger is not there when we start | The payment service does not start either | We only need our own database to start | M8.1 | own | Seen with `docker compose`: started without the ledger |
+| E58 | `.env` lies in the folder that Docker builds from | The passwords end up inside an image | `.dockerignore` lets in only the source code | M8.1 | own | Looked into the image: no `.env` |
+
 ## The staff console
 
 | ID | What happens | What would go wrong | What handles it | Task | Origin | Status |
