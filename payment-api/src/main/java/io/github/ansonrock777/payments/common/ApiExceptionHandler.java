@@ -48,7 +48,11 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         if (!problem.errors().isEmpty()) {
             body.setProperty("errors", problem.errors());
         }
-        return ResponseEntity.status(problem.status()).body(body);
+        var reply = ResponseEntity.status(problem.status());
+        if (problem.retryAfterSeconds() != null) {
+            reply.header(HttpHeaders.RETRY_AFTER, problem.retryAfterSeconds().toString());
+        }
+        return reply.body(body);
     }
 
     @ExceptionHandler(Exception.class)

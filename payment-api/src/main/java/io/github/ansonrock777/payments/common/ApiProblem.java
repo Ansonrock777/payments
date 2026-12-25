@@ -13,6 +13,7 @@ public class ApiProblem extends RuntimeException {
     private final HttpStatus status;
     private final String title;
     private final List<String> errors;
+    private Integer retryAfterSeconds;
 
     public ApiProblem(HttpStatus status, String title, String detail) {
         this(status, title, detail, List.of());
@@ -28,6 +29,10 @@ public class ApiProblem extends RuntimeException {
 
     public List<String> errors() {
         return errors;
+    }
+
+    public Integer retryAfterSeconds() {
+        return retryAfterSeconds;
     }
 
     public HttpStatus status() {
@@ -52,6 +57,13 @@ public class ApiProblem extends RuntimeException {
 
     public static ApiProblem conflict(String detail) {
         return new ApiProblem(HttpStatus.CONFLICT, "Conflict", detail);
+    }
+
+    /** A 409 that will pass by itself: the caller should wait a moment and ask again. */
+    public static ApiProblem stillRunning(String detail) {
+        ApiProblem problem = conflict(detail);
+        problem.retryAfterSeconds = 1;
+        return problem;
     }
 
     public static ApiProblem unprocessable(String title, String detail) {

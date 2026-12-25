@@ -2,6 +2,23 @@
 
 Newest first. One entry per session or milestone.
 
+## 2026-12-25 · Tasks M2.1 to M2.5 Bank and idempotency · done
+Done: fake bank with chosen faults, idempotency keys, create/capture/refund/cancel in two transactions,
+one `finish` for every way to learn a result, recovery on a simple timer.
+Checks: spotless ok; mvnw verify ok (100 tests, 0 failures).
+Red first, protections taken out one at a time, then put back:
+- No key check, no guard, a new bank key each time: "expected: 1 but was: 10" charges.
+- Key check kept, the other two out: T2 says "expected: 1 but was: 2".
+- Recovery with a new bank key: T3 says "expected: 1 but was: 2".
+- A timeout treated as a refusal: 8 of 12 bank tests fail.
+- Recovery that does not finish the key: "expected: 200 but was: 409", for ever.
+- Bank called inside a transaction: the slow bank test fails, no connection left.
+Decisions: D-022 to D-028, ADR-0001.
+Learning: idempotency, crash recovery, voiding = explained.
+Half-done: recovery is a plain timer until M3.2.
+Next: M3.1.
+Open questions for Anson: none.
+
 ## 2026-12-25 · Tasks M1.1 to M1.4 Payments and states · done
 Done: shops with API keys, staff login, encrypted secrets, state machine, guarded update, history,
 `POST /payments`, `GET /payments/{id}`, audit log.

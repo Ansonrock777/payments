@@ -138,3 +138,47 @@ Why: the scanner flagged a test key that looked random. No real secret was in it
 Rejected: ignoring the whole test folder, which would hide a real leak there later. Rewriting the
 branch, which needs a force push.
 ADR: none.  Decided by: Claude.
+
+## D-022 (2026-12-25, task M2.2) A replay is always 200, and only the body is saved
+Decision: the first answer to `POST /payments` is 201. A repeat is 200 with `Idempotent-Replayed: true`.
+Why: the build prompt says "201 created, 200 done or replayed", so there is no status code to store.
+Rejected: a saved status column (in the prompt's table list). It would always hold the same value.
+ADR: none.  Decided by: Claude.
+
+## D-023 (2026-12-25, task M2.2) Idempotency keys are never deleted
+Decision: no clean-up of old keys.
+Why: the app role has no DELETE on purpose, and this service will never hold enough rows to matter.
+Rejected: deleting after 24 hours, as Stripe does. Worth it only at a size we do not have. The payment's
+state would still stop a second capture (E18).
+ADR: none.  Decided by: Claude.
+
+## D-024 (2026-12-25, task M2.2) A request refused for the wrong state gives its key back
+Decision: the 409 is thrown inside transaction 1, so the key is rolled back with it.
+Why: a shop that refunds too early can send the same request again later and it then works.
+Rejected: saving the 409 as the final answer. The shop would get it for ever.
+ADR: none.  Decided by: Claude.
+
+## D-025 (2026-12-25, task M2.3) Two transactions around the bank call
+Decision: write down the plan, call the bank with no transaction open, write down the result.
+Why and rejected: see the ADR.
+ADR: [0001](adr/0001-two-transactions-around-the-bank-call.md).  Decided by: the build prompt, confirmed by test.
+
+## D-026 (2026-12-25, task M2.1) The tests start the real fake bank as its own process
+Decision: `FakeBankServer` runs the bank's jar on a free port. It stops when the tests stop.
+Why: timeouts and cut connections happen on a real network connection, not in a mock.
+Rejected: a mocked HTTP client. It only returns what we imagined, for example never half an answer.
+ADR: none.  Decided by: Claude.
+
+## D-027 (2026-12-25, task M2.4) What a refusal looks like to the shop
+Decision: a declined new payment is 201 with state `FAILED`. A refused refund is 200 with state `CAPTURED`
+and a `failureReason`.
+Why: the request itself worked and the payment exists. The state says what happened to the money.
+Rejected: 402 for a decline. A replay would then have to repeat an error, and the shop would need two ways
+to read one result.
+ADR: none.  Decided by: Claude.
+
+## D-028 (2026-12-25, task M2.5) Cancelling is `POST /payments/{id}/cancel`
+Decision: a shop can let go of an approved payment. States `VOIDING` and `VOIDED`, numbered tries like a refund.
+Why: Anson asked for it. A hold that nobody needs blocks the customer's money.
+Rejected: using refund for both. A refund writes to the ledger, a void must not.
+ADR: none.  Decided by: Anson.

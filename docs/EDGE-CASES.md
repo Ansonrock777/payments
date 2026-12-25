@@ -10,29 +10,29 @@ Update this file in the same pull request as the test. **Status** is `todo` or t
 
 | ID | What happens | What would go wrong | What handles it | Task | Origin | Status |
 |---|---|---|---|---|---|---|
-| E01 | The same capture arrives 10 times, in a row and at once | 10 charges | Idempotency key with a unique index (T1) | M2.3 | prompt | todo |
-| E02 | Two captures with different keys at the same moment | 2 charges | Guarded `UPDATE`: one wins (T2) | M2.3 | prompt | todo |
-| E03 | The bank charges, then the reply is lost | We call it failed, the customer has paid | A timeout keeps the -ING state; we ask the bank (T3) | M2.4 | prompt | todo |
-| E04 | The bank sends "200 OK", then the body is cut off | Same as E03 | An unreadable reply means "unknown", never "failed" | M2.4 | research | todo |
+| E01 | The same capture arrives 10 times, in a row and at once | 10 charges | Idempotency key with a unique index (T1) | M2.3 | prompt | `ChargeOnceTest.T1_sameCaptureTenTimesInARowChargesOnce`, `ChargeOnceTest.T1_sameCaptureTenTimesAtOnceChargesOnce` |
+| E02 | Two captures with different keys at the same moment | 2 charges | Guarded `UPDATE`: one wins (T2) | M2.3 | prompt | `ChargeOnceTest.T2_twoCapturesWithDifferentKeysAtOnceOneWins` |
+| E03 | The bank charges, then the reply is lost | We call it failed, the customer has paid | A timeout keeps the -ING state; we ask the bank (T3) | M2.4 | prompt | `BankTroubleTest.T3_chargedButNoAnswerEndsCapturedAndChargedOnce` |
+| E04 | The bank sends "200 OK", then the body is cut off | Same as E03 | An unreadable reply means "unknown", never "failed" | M2.4 | research | `BankTroubleTest.T3_chargedButNoAnswerEndsCapturedAndChargedOnce` |
 | E05 | The app dies between any two steps | Stuck payment, or a second charge | Two transactions, recovery, fixed bank key (T4) | M4.2 | prompt | todo |
-| E06 | Recovery finds a payment while the first request is still waiting: slow, not dead | Two workers both finish it | One `finishCapture`; the bank's own idempotency key | M2.4 | research, [Brandur](https://brandur.org/idempotency-keys) | todo |
+| E06 | Recovery finds a payment while the first request is still waiting: slow, not dead | Two workers both finish it | One `finishCapture`; the bank's own idempotency key | M2.4 | research, [Brandur](https://brandur.org/idempotency-keys) | `BankTroubleTest.recoveryMayOvertakeARequestThatIsStillWaiting` |
 | E07 | Two recovery workers pick the same payment | Work done twice | `SKIP LOCKED`, lease token, guarded `UPDATE` | M3.1 | research | todo |
-| E08 | A capture and a refund arrive together | Refund of money never taken | State machine: only one move is legal from each state | M2.4 | research, [Postgres](https://www.postgresql.org/docs/current/transaction-iso.html) | todo |
-| E09 | The bank says it never saw our key | We mark a payment failed that could still work | "Unknown" means send again with the same key | M2.4 | prompt | todo |
-| E10 | A second refund try reuses the refused key | The bank replays the refusal for ever | New key per attempt: `refund:<attempt>` | M2.4 | prompt | todo |
+| E08 | A capture and a refund arrive together | Refund of money never taken | State machine: only one move is legal from each state | M2.4 | research, [Postgres](https://www.postgresql.org/docs/current/transaction-iso.html) | `ChargeOnceTest.aCaptureAndARefundAtOnceNeverRefundMoneyThatWasNotTaken` |
+| E09 | The bank says it never saw our key | We mark a payment failed that could still work | "Unknown" means send again with the same key | M2.4 | prompt | `BankTroubleTest.aRequestTheBankNeverSawIsSentAgain` |
+| E10 | A second refund try reuses the refused key | The bank replays the refusal for ever | New key per attempt: `refund:<attempt>` | M2.4 | prompt | `BankTroubleTest.aRefusedTryCanBeTriedAgain` |
 
 ## Idempotency keys
 
 | ID | What happens | What would go wrong | What handles it | Task | Origin | Status |
 |---|---|---|---|---|---|---|
-| E11 | Same key, different amount | The shop thinks the new amount was charged | Request hash compared, 409 | M2.2 | prompt | todo |
-| E12 | Same request, but the JSON fields are in another order or spaced differently | A false 409 | Hash the parsed fields, not the raw text | M2.2 | research | todo |
-| E13 | The same key is used for a capture and then a refund | The refund gets the capture's answer | The operation is part of what we compare, 409 | M2.2 | research, [IETF draft](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/) | todo |
-| E14 | A bad request (400) uses up the key | The shop fixes its typo and still gets the old error | Validation runs before the key is saved | M2.2 | research, [Stripe](https://docs.stripe.com/api/idempotent_requests) | todo |
-| E15 | "The bank has not answered yet" is saved as the final answer | The shop never hears the real result | Only final results are saved as `DONE` | M2.4 | research, [Brandur](https://brandur.org/idempotency-keys) | todo |
-| E16 | Two requests insert the same key at once; the loser gets no row back | The code takes the wrong branch | After `ON CONFLICT DO NOTHING`, read again in a new statement | M2.2 | research, [Postgres](https://www.postgresql.org/docs/current/transaction-iso.html) | todo |
-| E17 | Recovery finishes a payment but not its key | The shop gets 409 for ever | `finishCapture` also completes the key | M2.4 | prompt | todo |
-| E18 | A key is forgotten after it gets old, then used again | A second charge | The payment's state still refuses a second capture | M2.3 | research | todo |
+| E11 | Same key, different amount | The shop thinks the new amount was charged | Request hash compared, 409 | M2.2 | prompt | `IdempotencyTest.theSameKeyWithAnotherAmountIsRefused` |
+| E12 | Same request, but the JSON fields are in another order or spaced differently | A false 409 | Hash the parsed fields, not the raw text | M2.2 | research | `IdempotencyTest.fieldOrderAndSpacesDoNotMatter` |
+| E13 | The same key is used for a capture and then a refund | The refund gets the capture's answer | The operation is part of what we compare, 409 | M2.2 | research, [IETF draft](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/) | `IdempotencyTest.aKeyUsedForACaptureCannotBeUsedForARefund` |
+| E14 | A bad request (400) uses up the key | The shop fixes its typo and still gets the old error | Validation runs before the key is saved | M2.2 | research, [Stripe](https://docs.stripe.com/api/idempotent_requests) | `IdempotencyTest.aRefusedRequestDoesNotUseUpTheKey` |
+| E15 | "The bank has not answered yet" is saved as the final answer | The shop never hears the real result | Only final results are saved as `DONE` | M2.4 | research, [Brandur](https://brandur.org/idempotency-keys) | `BankTroubleTest.T3_chargedButNoAnswerEndsCapturedAndChargedOnce` |
+| E16 | Two requests insert the same key at once; the loser gets no row back | The code takes the wrong branch | After `ON CONFLICT DO NOTHING`, read again in a new statement | M2.2 | research, [Postgres](https://www.postgresql.org/docs/current/transaction-iso.html) | `IdempotencyTest.aRequestThatBumpsIntoAnUnfinishedInsertWaitsAndThenDecides` |
+| E17 | Recovery finishes a payment but not its key | The shop gets 409 for ever | `finishCapture` also completes the key | M2.4 | prompt | `BankTroubleTest.T3_chargedButNoAnswerEndsCapturedAndChargedOnce` |
+| E18 | A key is forgotten after it gets old, then used again | A second charge | The payment's state still refuses a second capture | M2.3 | research | `ChargeOnceTest.aNewKeyCannotCaptureAgain` |
 
 ## Bank messages
 
@@ -55,7 +55,7 @@ Update this file in the same pull request as the test. **Status** is `todo` or t
 | E28 | The ledger answers 401 or 403 | Customers refunded because of our typo | Keep the job, log an error, never refund | M3.3 | prompt | todo |
 | E29 | The shop's server is off | The shop never hears | Growing gaps, dead after 8, staff retry (T7) | M3.4 | prompt | todo |
 | E30 | The shop's webhook address redirects to a private address | Our server calls our own network (SSRF) | Only staff set the address; redirects are never followed | M3.4 | research, [OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Webhook_Security_Cheat_Sheet.html) | todo |
-| E31 | The bank is slow and every request waits | No database connection is left for anyone | No transaction is open during a bank call | M2.3 | research, [Brandur](https://brandur.org/idempotency-keys) | todo |
+| E31 | The bank is slow and every request waits | No database connection is left for anyone | No transaction is open during a bank call | M2.3 | research, [Brandur](https://brandur.org/idempotency-keys) | `ChargeOnceTest.aSlowBankDoesNotUseUpTheDatabaseConnections` |
 
 ## Money, limits and time
 
@@ -82,7 +82,7 @@ Update this file in the same pull request as the test. **Status** is `todo` or t
 
 | ID | What happens | What would go wrong | What handles it | Task | Origin | Status |
 |---|---|---|---|---|---|---|
-| E43 | A cancel and a capture arrive together | Money taken for a cancelled order | Both start from AUTHORISED; the guarded `UPDATE` lets one win | M2.5 | research | todo |
+| E43 | A cancel and a capture arrive together | Money taken for a cancelled order | Both start from AUTHORISED; the guarded `UPDATE` lets one win | M2.5 | research | `CancelTest.aCancelAndACaptureAtOnceNeverBothHappen` |
 | E44 | The 7 day limit passes just as the shop captures | The hold is released while we charge | Same guard; the loser does nothing | M3.6 | research, [Stripe](https://docs.stripe.com/payments/place-a-hold-on-a-payment-method) | todo |
 | E45 | A leaked API key is used after it was replaced | Someone else can charge customers | Only the current key's hash is accepted | M3.7 | research | todo |
 | E46 | A webhook is sent while its secret is being changed | The shop rejects a real message | Signed with the old and new secret during the overlap | M3.7 | research, [Standard Webhooks](https://github.com/standard-webhooks/standard-webhooks/blob/main/spec/standard-webhooks.md) | todo |
