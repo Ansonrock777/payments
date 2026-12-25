@@ -41,7 +41,7 @@ class LedgerRefundJob implements JobHandler {
                 payment.refundReference(),
                 "Refund of " + payment.publicId());
         return switch (ledger.withdraw(PaymentJobs.ledgerRefundKey(payment), entry)) {
-            case Written() -> new Done();
+            case Written w -> new Done();
             case TryLater(var reason, var atLeast) -> new Retry(reason, atLeast);
             case KeyConflict(var reason) -> new Dead(reason);
             // The bank has already paid the customer back, so this cannot be undone. Usually the shop has

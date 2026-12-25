@@ -4,7 +4,9 @@ import io.github.ansonrock777.payments.common.OutgoingHttp;
 import io.github.ansonrock777.payments.payment.Payment;
 import io.github.ansonrock777.payments.payment.algorithm.BankKey;
 import io.github.ansonrock777.payments.payment.algorithm.BankOperation;
+import java.time.LocalDate;
 import java.util.Locale;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -70,6 +72,17 @@ public class BankClient {
             return e.getStatusCode() == HttpStatus.NOT_FOUND ? new BankAnswer.NeverSeen() : unknown(key, e);
         } catch (RestClientException e) {
             return unknown(key, e);
+        }
+    }
+
+    /** The list of all money that moved on this day in India, as CSV. Empty if the bank does not answer. */
+    public Optional<String> statement(LocalDate day) {
+        try {
+            return Optional.ofNullable(
+                    http.get().uri("/bank/statement?day={day}", day).retrieve().body(String.class));
+        } catch (RestClientException e) {
+            log.warn("No file from the bank for {}: {}", day, e.getMessage());
+            return Optional.empty();
         }
     }
 

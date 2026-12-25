@@ -105,7 +105,11 @@ public class Stubs {
     /** Remembers entries by key like the real one. {@link #next} makes it misbehave until {@link #heal}. */
     public static class Ledger extends Server {
 
+        /** The number that every uploaded file gets. */
+        public static final long STATEMENT = 77;
+
         private final Map<String, String> entries = new LinkedHashMap<>();
+        private final List<String> uploads = new CopyOnWriteArrayList<>();
         private volatile Integer status;
         private volatile String type;
         private volatile String retryAfter;
@@ -142,6 +146,11 @@ public class Stubs {
                     .toList();
         }
 
+        /** The uploaded files, each with the text around it that a file upload has. */
+        public List<String> uploads() {
+            return uploads;
+        }
+
         @Override
         void handle(HttpExchange exchange, Request request) throws IOException {
             Integer bad = status;
@@ -154,6 +163,16 @@ public class Stubs {
                     exchange.getResponseHeaders().set("Retry-After", retryAfter);
                 }
                 reply(exchange, bad, type, "{\"title\":\"No\",\"detail\":\"Account 7 does not exist.\"}");
+                return;
+            }
+            if (request.path().equals("/statements")) {
+                uploads.add(request.text());
+                reply(exchange, 201, "application/json", "{\"id\": " + STATEMENT + ", \"lineCount\": 1}");
+                return;
+            }
+            if (request.path().equals("/reconciliations")) {
+                String result = "{\"runId\": 1, \"statementId\": 77, \"matched\": 1, \"suggested\": 0, \"breaks\": 0}";
+                reply(exchange, request.text().contains("77") ? 201 : 404, "application/json", result);
                 return;
             }
             int call = calls.incrementAndGet();

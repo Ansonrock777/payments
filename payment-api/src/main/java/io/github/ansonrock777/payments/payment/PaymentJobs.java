@@ -3,12 +3,14 @@ package io.github.ansonrock777.payments.payment;
 import io.github.ansonrock777.payments.common.Crypto;
 import io.github.ansonrock777.payments.job.JobRepository;
 import io.github.ansonrock777.payments.job.JobType;
+import io.github.ansonrock777.payments.job.NewJob;
 import io.github.ansonrock777.payments.merchant.MerchantRepository;
 import io.github.ansonrock777.payments.payment.algorithm.BankOperation;
 import io.github.ansonrock777.payments.payment.algorithm.PaymentState;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -79,8 +81,13 @@ public class PaymentJobs {
                 case REFUND -> {
                     // With a saga, the ledger never got the capture. Then it must not get the refund either.
                     if (!jobs.exists(sagaKey(payment))) {
-                        jobs.add(JobType.LEDGER_REFUND, payment.id(), ledgerRefundKey(payment), now, "{}");
-                        jobs.addDependency(ledgerRefundKey(payment), ledgerCaptureKey(payment));
+                        jobs.addAll(List.of(new NewJob(
+                                JobType.LEDGER_REFUND,
+                                payment.id(),
+                                ledgerRefundKey(payment),
+                                now,
+                                "{}",
+                                List.of(ledgerCaptureKey(payment)))));
                     }
                 }
                 case VOID -> {} // no money moved, so the ledger has nothing to write

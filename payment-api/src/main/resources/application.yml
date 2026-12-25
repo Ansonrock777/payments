@@ -66,7 +66,10 @@ payments:
     connect-timeout: 2s
     read-timeout: 5s
   jobs:
-    poll-every: 1s
+    # false: only tests, which run the jobs themselves.
+    automatic: true
+    # New jobs wake the scheduler up. This finds the rest: jobs of a dead worker or of another copy of the app.
+    reload-every: 10s
     workers: 4
     # A job belongs to one worker for this long. Must be longer than two slow HTTP calls.
     lease: 60s
@@ -83,6 +86,9 @@ payments:
   expiry:
     # Card holds last about 7 days.
     hold-for: 7d
+  end-of-day:
+    # Every hour at half past, in India. The first one after midnight does the work, the others find it done.
+    cron: "0 30 * * * *"
   webhook:
     # How long a replaced signing secret is still used next to the new one.
     old-secret-for: 24h

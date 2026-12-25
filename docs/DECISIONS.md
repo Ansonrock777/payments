@@ -275,3 +275,40 @@ Decision: `mvnw test -Pbench -pl payment-api`. JMH's annotation processor is nam
 Why: no extra plugin or module. Since JDK 23 an unnamed processor is silently not run, and no benchmark would exist.
 Rejected: a separate Maven module like in Project A.
 ADR: none.  Decided by: Claude.
+
+## D-045 (2026-12-25, task M6.2) The table is the truth, the heap is only a reminder
+Decision: the scheduler never removes or changes something inside the heap. It reads the table again every 10 seconds.
+Why: a wrong or old reminder does no harm, because claiming the job fails. So a restart, a cancelled job and a second
+copy of the app need no special code.
+Rejected: keeping the heap exactly equal to the table. Every missed change would be a job that never runs.
+ADR: none.  Decided by: Claude, after the build prompt.
+
+## D-046 (2026-12-25, task M6.2) The scheduler is told about a job after the commit
+Decision: `JobRepository` publishes an event, and `@TransactionalEventListener` hands it over after the commit.
+Why: before the commit a worker cannot see the row, and after a rollback there is no job at all.
+Rejected: calling the scheduler directly; Postgres LISTEN/NOTIFY (useful only with several copies of the app).
+ADR: none.  Decided by: Claude.
+
+## D-047 (2026-12-25, task M6.3) A job gets what it waits for when it is saved, never later
+Decision: `addAll` takes a group of jobs, sorts it and saves it. The old `addDependency` is gone.
+Why: then a circle can only be inside one group, and that is where we look for it.
+Rejected: checking the whole table for circles each time.
+ADR: none.  Decided by: Claude.
+
+## D-048 (2026-12-25, task M6.4) The end of the day is looked for every hour
+Decision: at half past every hour in India we make sure that yesterday's three jobs exist. Staff can start older days.
+Why: the app may be off at midnight. The same key is only stored once, so asking 24 times is the same as once.
+Rejected: one timer at 00:30.
+ADR: none.  Decided by: Claude.
+
+## D-049 (2026-12-25, task M6.4) A lost statement number needs a person
+Decision: if the ledger says it already has the file (409), the job is dead with a clear message.
+Why: the ledger does not tell us the number again, and guessing could compare the wrong file.
+Rejected: changing a byte in the file to upload it again. The ledger refuses known lines, and it would be a trick.
+ADR: none.  Decided by: the build prompt.
+
+## D-050 (2026-12-25, task M6.4) Compare only when the day's own work is finished
+Decision: `RECONCILE` waits while a bank check or ledger job from that day is open. Dead jobs do not count.
+Why: a late entry looks like a missing one. A dead job does not finish by itself, and there a break is the right answer.
+Rejected: a fixed pause. No number is right for a ledger that was off for a day.
+ADR: none.  Decided by: the build prompt; bank checks and dead jobs by Claude.

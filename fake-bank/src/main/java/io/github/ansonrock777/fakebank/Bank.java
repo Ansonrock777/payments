@@ -1,7 +1,12 @@
 package io.github.ansonrock777.fakebank;
 
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
@@ -45,8 +50,19 @@ class Bank {
 
     private static final Counts NONE = new Counts(0, 0, 0, 0);
 
+    private static final ZoneId INDIA = ZoneId.of("Asia/Kolkata");
+
+    /** One line of the day's file. Plus is money from the customer, minus is money back. */
+    private record Movement(LocalDate day, long amountPaise, String reference, String description) {}
+
+    private final Clock clock;
+    private final List<Movement> movements = new ArrayList<>();
     private final Map<String, Result> resultsByKey = new HashMap<>();
     private final Map<String, Counts> countsByPayment = new HashMap<>();
+
+    Bank(Clock clock) {
+        this.clock = clock;
+    }
 
     /** One at a time, so two calls with the same key can never both do the work. */
     synchronized Result perform(Operation operation, String bankKey, Request request, boolean refuse) {
@@ -62,6 +78,16 @@ class Bank {
             String bankPaymentId = operation == Operation.AUTHORISE ? "bp_" + randomHex() : request.bankPaymentId();
             result = new Result(bankKey, operation, Outcome.APPROVED, bankPaymentId, "BNK" + randomHex(), null);
             countsByPayment.merge(request.paymentReference(), NONE.plus(operation), (old, one) -> old.plus(operation));
+            LocalDate today = LocalDate.ofInstant(clock.instant(), INDIA);
+            switch (operation) {
+                case CAPTURE ->
+                    movements.add(new Movement(
+                            today, request.amountPaise(), result.reference(), "Capture " + request.paymentReference()));
+                case REFUND ->
+                    movements.add(new Movement(
+                            today, -request.amountPaise(), result.reference(), "Refund " + request.paymentReference()));
+                case AUTHORISE, VOID -> {} // no money moved
+            }
         }
         resultsByKey.put(bankKey, result);
         return result;
@@ -69,6 +95,18 @@ class Bank {
 
     synchronized Optional<Result> find(String bankKey) {
         return Optional.ofNullable(resultsByKey.get(bankKey));
+    }
+
+    /** The file for one day in India, in the format that the ledger reads. */
+    synchronized String statement(LocalDate day) {
+        var csv = new StringBuilder("bank_line_id,value_date,amount_paise,reference,description\n");
+        for (Movement m : movements) {
+            if (m.day().equals(day)) {
+                csv.append("%s,%s,%d,%s,%s\n"
+                        .formatted(m.reference(), day, m.amountPaise(), m.reference(), m.description()));
+            }
+        }
+        return csv.toString();
     }
 
     synchronized Counts counts(String paymentReference) {

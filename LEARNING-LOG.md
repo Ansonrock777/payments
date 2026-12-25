@@ -19,8 +19,8 @@ Only Anson's own answers move a concept to `explain-back passed`.
 | LRU cache | M4.4 | explained |
 | Token bucket | M5.1 | explained |
 | Sliding window | M5.2 | explained |
-| Heap | M6.1 | not started |
-| Topological sort | M6.3 | not started |
+| Heap | M6.1 | explained |
+| Topological sort | M6.3 | explained |
 | AWS deploy basics and reading logs | M8.3 | not started |
 | Voiding a hold and expiry (added) | M2.5, M3.6 | explained |
 | Audit log (added) | M1.4 | explained |
