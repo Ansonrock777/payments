@@ -13,30 +13,35 @@ where the time goes. It is not what a server could do.
 
 ## Results
 
-| What | A second | Median | p95 | Wrong answers |
-|---|---|---|---|---|
-| Whole payments (create, then capture) | **182** | 128 ms, then 124 ms | **256 ms**, then 249 ms | 0 of 10,943 |
-| The same capture again, with the same key | **9,472** | 4 ms | **12 ms** | 0 of 568,336 |
-
-After each run the captures were counted at the bank, in our database and in the ledger. They always agreed: 31,553 on
-each side after all runs, and no dead jobs.
-
-## The ledger catches up
-
-A payment does not wait for the ledger. Its entry is a job, and the ledger is slower than we are:
-
-| Jobs at the same time | Backlog after the run | Time to catch up | Entries a second |
+| What | A second | p95 | Wrong answers |
 |---|---|---|---|
-| 4 (before) | 8,968 | 168 s | 53 |
-| 8 (now) | 8,242 | 95 s | **87** |
+| Whole payments (create, then capture) | **155 to 182** | 250 to 320 ms each | 0 in 6 runs, 55,286 payments |
+| The same capture again, with the same key | **about 9,500** | 12 ms | 0 in 2 runs, 1,164,292 repeats |
 
-- **It was our setting, not the ledger.** With 4 workers the ledger was mostly idle. Its own load test reached 96
-  deposits a second, so 8 workers use most of what it has. Payments were not slower with 8.
-- **Why the ledger stops there:** each request pays for a slow password check, and each deposit locks one shared row.
-- **What it means:** above about 87 payments a second for a long time, the backlog grows. No money is lost, but the
+After every run the captures were counted at the bank, in our database and in the ledger. The three numbers were
+always the same, and there were no dead jobs.
+
+All payment runs, in order:
+
+| Run | Jobs at the same time | Payments a second | Backlog after the run | Time to catch up | Ledger entries a second |
+|---|---|---|---|---|---|
+| 1 | 4 | 170 | 8,968 | 168 s | 53 |
+| 2 | 8 | 166 | 7,430 | 84 s | 88 |
+| 3 (`results/pay.json`) | 8 | 182 | 8,242 | 95 s | 87 |
+| 4, right after a new start | 8 | 90 | 3,859 | 65 s | 59 |
+| 5 | 8 | 155 | 6,938 | 85 s | 82 |
+| 6 | 8 | 157 | 6,928 | 85 s | 82 |
+
+## What the numbers say
+
+- **The laptop is full.** During runs 5 and 6 its processor was 97 to 99 % busy. The ledger alone used 3 cores, mostly
+  for its slow password check on every request. So our own limit is higher than this, and was not measured.
+- **Right after a start it is half as fast** (run 4). Java first has to translate the busy parts to fast code.
+- **The ledger is slower than we are**, so entries wait in the jobs table. A payment never waits for them.
+- **4 workers were our mistake, not the ledger's limit.** With 8 it writes 82 to 88 entries a second instead of 53.
+  Its own load test reached 96.
+- **What it means:** above about 85 payments a second for a long time, the backlog grows. No money is lost, but the
   ledger is late. The fix belongs in the ledger: a cheaper login for services, and more than one shared row.
-
-One run each, and 166 to 182 payments a second between runs. Do not read more into small differences.
 
 ## Run it
 

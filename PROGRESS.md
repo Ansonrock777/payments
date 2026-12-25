@@ -2,6 +2,23 @@
 
 Newest first. One entry per session or milestone.
 
+## 2026-12-25 · Tasks M8.1 and M8.2 Containers and load · done
+Done: one Dockerfile for both apps, everything with `docker compose --profile app up -d --build`, a script that makes
+.env, and a load test that also counts the money on all three sides.
+Checks: mvnw verify ok (204 tests, 0 failures). Started from a clean clone, also without the ledger. No .env in the
+image, no secret in the log of the API.
+Measured: 155 to 182 whole payments a second and about 9,500 repeats a second, 0 wrong answers in 55,286 payments. Bank,
+payments and ledger always agreed. All runs are in bench/README.md.
+Found by measuring: with 4 jobs at a time our setting slowed the ledger down (53 entries a second). With 8: 82 to 88.
+Found by running it again: the first number (182) was the best one, not the typical one. A run right after a start
+reaches only 90. Now all runs are listed.
+Found before the commit: k6 wrote the API keys of the test shops into the result file. Now it saves only measurements.
+Decisions: D-057 to D-060.
+Learning: new note "Backlog".
+Half-done: nothing. M8.3 (AWS) waits for Anson's yes and is not needed for M9.
+Next: M9.1.
+Open questions for Anson: AWS, yes or no? May the console checks run in CI too?
+
 ## 2026-12-25 · Tasks M7.1 to M7.4 Staff console · done
 Done: sign-in, payments, one payment with its timeline, dead jobs with "Retry". Built from docs/DESIGN.md. Two staff
 addresses in the API: the list and the detail.
