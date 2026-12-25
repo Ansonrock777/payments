@@ -85,3 +85,25 @@ Decision: red means "the bank said no". Dead jobs have their own colour, mark an
 Why: a refusal needs nobody. A dead job needs a person. They must not look the same.
 Rejected: red for both.
 ADR: none.  Decided by: Claude.
+
+## D-014 (2026-12-25, task M0.1) One Maven build for both apps
+Decision: a root `pom.xml` with two modules, `fake-bank` and `payment-api`.
+Why: one `mvnw verify` in the repo root checks everything, and versions are pinned once.
+Rejected: a separate build per app. It is two commands to forget and two sets of versions.
+ADR: none.  Decided by: Claude.
+
+## D-015 (2026-12-25, task M0.1) Versions
+Decision: Spring Boot 4.2.1, Java 25, Postgres 18, Spotless 3.12.0, palantir-java-format 2.103.0,
+ArchUnit 1.5.1. Looked up on Maven Central on 2026-12-25.
+Why: newest patch release of what Project A uses (it has Boot 4.2.0).
+Rejected: staying on 4.2.0. One copied test had to change: a refused `CREATE TABLE` is now reported as
+`PermissionDeniedDataAccessException`. The database refuses it just the same.
+ADR: none.  Decided by: Claude.
+
+## D-016 (2026-12-25, task M0.3) What was copied from Project A
+Decision: copied and renamed: `PropertyCheck`, `Race`, `IntegrationTest`, `PostgresTestDatabase`,
+`TestProfileGuardTest`, `DatabaseSetupTest`, `RequestIdFilter`, the database scripts and role script,
+the migration hook, the secrets scan and the strict JSON settings.
+Why: they already work and Anson already knows them.
+Rejected: a shared library between the two repos. Two small copies are easier than a third project.
+ADR: none.  Decided by: Claude (build prompt section 9).
