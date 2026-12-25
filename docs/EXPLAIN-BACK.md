@@ -160,7 +160,7 @@ Each concept has four kinds of question: **Predict**, **Explain**, **Change** an
    path has to be repaired.</details>
 6. **Explain:** why does a payment at 00:00 in India belong to a different day in UTC?
    <details><summary>Answer</summary>India is 5 and a half hours ahead. Midnight there is 18:30 the day before in UTC.</details>
-7. **Change:** run at most 8 jobs at a time. Which setting, and what else gets busier?
+7. **Change:** run at most 16 jobs at a time. Which setting, and what else gets busier?
    <details><summary>Answer</summary>`payments.jobs.workers`. The ledger and the database connections (10 in total).</details>
 8. **Break:** in `JobScheduler.load` clear the heap after reading the table instead of before. What can go wrong?
    <details><summary>Answer</summary>A job that is saved while we read is told to the heap and then thrown away. It
@@ -186,3 +186,23 @@ Each concept has four kinds of question: **Predict**, **Explain**, **Change** an
    <details><summary>Answer</summary>`ConsoleContractTest`. After making the types again, the type check names each screen.</details>
 8. **Break:** in `PaymentDetail` pass 0 instead of the difference between the clocks. Who sees a wrong time?
    <details><summary>Answer</summary>Only a person whose laptop has a wrong clock. That is why it is hard to notice.</details>
+
+## M8 Containers and load
+
+1. **Predict:** 100 payments arrive a second for 60 seconds, and the ledger writes 80 a second. How long until it has
+   caught up after that?
+   <details><summary>Answer</summary>20 too many a second, times 60, is 1,200. 1,200 / 80 = 15 seconds.</details>
+2. **Predict:** you double the workers from 8 to 16. Is the ledger twice as fast?
+   <details><summary>Answer</summary>No. It ends at about 96 a second. The jobs then wait inside the ledger.</details>
+3. **Explain:** why is a repeated capture about 50 times faster than a new payment?
+   <details><summary>Answer</summary>The final answer is in memory (LRU cache). No bank call and no database write.</details>
+4. **Explain:** why does the API reach its database at `postgres` and not at `localhost` inside Compose?
+   <details><summary>Answer</summary>Every container has its own localhost. The others are reached by their names.</details>
+5. **Explain:** what is the use of two stages in the Dockerfile?
+   <details><summary>Answer</summary>Maven and the JDK stay behind. The final image is smaller and gives an attacker
+   fewer tools.</details>
+6. **Change:** the ledger is in another folder. What do you set?
+   <details><summary>Answer</summary>`LEDGER_PATH`, for example in `.env`.</details>
+7. **Break:** remove the `.dockerignore`. What is the danger?
+   <details><summary>Answer</summary>`.env` is sent to the build. One wrong `COPY . .` later, the passwords are in the
+   image.</details>
