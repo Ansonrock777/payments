@@ -73,3 +73,15 @@ Decision: `.claude/settings.json` does not ask before commit, push or PR merge. 
 Why: follows from D-002 and D-003.
 Rejected: the build prompt's list, which would stop the build at every commit.
 ADR: none.  Decided by: Anson.
+
+## D-012 (2026-12-25, task M7.0) Retry has no "are you sure?" step
+Decision: one click on Retry queues the job. The full design is in docs/DESIGN.md.
+Why: every job is built to be safe to run twice, so a warning would make a safe button look risky.
+Rejected: a confirmation, which the research suggested because reruns in other systems can repeat work.
+ADR: none.  Decided by: Claude.
+
+## D-013 (2026-12-25, task M7.0) Dead jobs are grey-violet, not red
+Decision: red means "the bank said no". Dead jobs have their own colour, mark and word.
+Why: a refusal needs nobody. A dead job needs a person. They must not look the same.
+Rejected: red for both.
+ADR: none.  Decided by: Claude.
