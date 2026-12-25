@@ -1,0 +1,31 @@
+services:
+  postgres:
+    # Pinned major version, never `latest`. The tests read this line, so both always match.
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-payments}
+      POSTGRES_USER: ${POSTGRES_USER:?set it in .env (copy .env.example)}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env (copy .env.example)}
+      # Read by db/init/01-roles.sh when it creates the payments_app role.
+      PAYMENTS_APP_PASSWORD: ${PAYMENTS_APP_PASSWORD:?set it in .env (copy .env.example)}
+    # 5433 and 5434 belong to Project A (D-005).
+    ports:
+      - "${POSTGRES_PORT:-5435}:5432"
+    volumes:
+      # The Postgres 18 image keeps its data under /var/lib/postgresql, not .../data.
+      - payments-pgdata:/var/lib/postgresql
+      # Runs once, on the first start of an empty volume.
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    command: ["postgres", "-c", "log_statement=ddl", "-c", "log_lock_waits=on"]
+    # -h 127.0.0.1 matters: on a first start the image runs db/init on a socket-only server, and a
+    # socket check would pass before that has finished.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  payments-pgdata: {}

@@ -42,11 +42,11 @@ When Anson asks about something, answer from the code and these files, and fix t
   (Anson, 2026-12-25). Never enable auto-merge. Never force-push main.
 - Conventional Commits. Never add Claude as a co-author.
 
-## Commands
-- Format: .\mvnw.cmd spotless:check   (fix: spotless:apply)        (from M0.1)
-- All backend checks: .\mvnw.cmd verify   (needs Docker Desktop)    (from M0.1)
+## Commands (from the repo root)
+- Format: .\mvnw.cmd spotless:check   (fix: spotless:apply)
+- All backend checks: .\mvnw.cmd verify   (needs Docker Desktop)
 - Tests with the real ledger: .\mvnw.cmd verify -Pe2e               (from M3.3)
-- Database: scripts/db-up.ps1 | scripts/db-down.ps1                 (from M0.2)
+- Database: scripts/db-up.ps1 | scripts/db-down.ps1   (needs .env)
 - Everything: docker compose --profile app up                       (from M8.1)
 - Console (ops-console/): npm run lint | typecheck | build | npx playwright test  (from M7)
 - Ports: API 8090, bank 8091, shop 8092, Postgres 5435, console 3001

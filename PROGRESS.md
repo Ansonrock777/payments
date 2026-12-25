@@ -2,6 +2,16 @@
 
 Newest first. One entry per session or milestone.
 
+## 2026-12-25 · Tasks M0.1 to M0.4 Setup · done
+Done: both apps start, Postgres with two roles, Flyway, Testcontainers, ArchUnit, CI, secrets scan.
+Checks: spotless ok; mvnw verify ok (21 tests, 0 failures); db scripts tried in a throwaway copy with
+an in-memory database; hook blocks a tracked migration and lets other files through.
+Decisions: D-014, D-015, D-016.
+Learning: nothing from the concept list yet.
+Half-done: none.
+Next: M1.1.
+Open questions for Anson: copy .env.example to .env and set two passwords before using scripts/db-up.ps1.
+
 ## 2026-12-25 · Task M7.0 Design file · done
 Done: docs/DESIGN.md from two research reports and the ledger's own styles.
 Checks: contrast of every text and mark pair measured, all pass.

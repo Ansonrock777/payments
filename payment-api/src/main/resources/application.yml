@@ -1,0 +1,69 @@
+spring:
+  application:
+    name: payment-api
+  # The repo-root .env, the same file Docker Compose uses. Works from payment-api/ and the repo root.
+  config:
+    import: "optional:file:../.env[.properties],optional:file:.env[.properties]"
+  # Strict JSON (copied from Project A): unknown fields are refused, and 1.5 or "500" is never
+  # quietly turned into a whole number of paise.
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+      accept-float-as-int: false
+      fail-on-null-for-primitives: true
+    mapper:
+      allow-coercion-of-scalars: false
+    # Our biggest real body is well under 1 KB.
+    factory:
+      constraints:
+        read:
+          max-document-length: 16384
+    # {"amountPaise": 1, "amountPaise": 999} is an error, not "last one wins".
+    read:
+      strict-duplicate-detection: true
+  # At most 10 connections. A statement that waits 5 s for a lock or runs for 30 s is cancelled, so
+  # one stuck transaction cannot pile up everyone behind it.
+  datasource:
+    hikari:
+      maximum-pool-size: 10
+      data-source-properties:
+        options: "-c lock_timeout=5s -c statement_timeout=30s"
+  mvc:
+    problemdetails:
+      enabled: true
+
+# One JSON object per log line, with the request ID in it.
+logging:
+  structured:
+    format:
+      console: logstash
+
+server:
+  port: 8090
+  error:
+    include-stacktrace: never
+    include-message: never
+    include-exception: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        # Nothing else: /actuator/env would show secrets.
+        include: health
+
+---
+# Dev database (Docker Compose). Off in tests, so a test that forgets its container fails instead of
+# touching dev data.
+spring:
+  config:
+    activate:
+      on-profile: "!test"
+  # The app logs in with few rights; Flyway logs in as the owner.
+  datasource:
+    url: jdbc:postgresql://localhost:${POSTGRES_PORT:5435}/${POSTGRES_DB:payments}
+    username: payments_app
+    password: ${PAYMENTS_APP_PASSWORD}
+  flyway:
+    user: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
