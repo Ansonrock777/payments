@@ -14,7 +14,7 @@ Update this file in the same pull request as the test. **Status** is `todo` or t
 | E02 | Two captures with different keys at the same moment | 2 charges | Guarded `UPDATE`: one wins (T2) | M2.3 | prompt | `ChargeOnceTest.T2_twoCapturesWithDifferentKeysAtOnceOneWins` |
 | E03 | The bank charges, then the reply is lost | We call it failed, the customer has paid | A timeout keeps the -ING state; we ask the bank (T3) | M2.4 | prompt | `BankTroubleTest.T3_chargedButNoAnswerEndsCapturedAndChargedOnce` |
 | E04 | The bank sends "200 OK", then the body is cut off | Same as E03 | An unreadable reply means "unknown", never "failed" | M2.4 | research | `BankTroubleTest.T3_chargedButNoAnswerEndsCapturedAndChargedOnce` |
-| E05 | The app dies between any two steps | Stuck payment, or a second charge | Two transactions, recovery, fixed bank key (T4) | M4.2 | prompt | todo |
+| E05 | The app dies between any two steps | Stuck payment, or a second charge | Two transactions, recovery, fixed bank key (T4) | M4.2 | prompt | `CrashIT` (T4, 9 moments), `LongRunIT` |
 | E06 | Recovery finds a payment while the first request is still waiting: slow, not dead | Two workers both finish it | One `finishCapture`; the bank's own idempotency key | M2.4 | research, [Brandur](https://brandur.org/idempotency-keys) | `BankTroubleTest.recoveryMayOvertakeARequestThatIsStillWaiting` |
 | E07 | Two recovery workers pick the same payment | Work done twice | `SKIP LOCKED`, lease token, guarded `UPDATE` | M3.1 | research | `JobWorkerTest.manyWorkersWantOneJobAndOneGetsIt` |
 | E08 | A capture and a refund arrive together | Refund of money never taken | State machine: only one move is legal from each state | M2.4 | research, [Postgres](https://www.postgresql.org/docs/current/transaction-iso.html) | `ChargeOnceTest.aCaptureAndARefundAtOnceNeverRefundMoneyThatWasNotTaken` |
@@ -38,9 +38,9 @@ Update this file in the same pull request as the test. **Status** is `todo` or t
 
 | ID | What happens | What would go wrong | What handles it | Task | Origin | Status |
 |---|---|---|---|---|---|---|
-| E19 | The same bank message twice, or in the wrong order | State goes backwards | Stored event IDs, guarded `UPDATE` (T5) | M4.1 | prompt | todo |
-| E20 | A late "capture succeeded" arrives during a refund | REFUNDING wrongly becomes CAPTURED | Match on operation and bank key, not on state | M4.1 | prompt | todo |
-| E21 | A forged, old or unsigned message | Anyone can mark a payment as paid | HMAC, constant-time compare, 5 minute limit | M4.1 | prompt | todo |
+| E19 | The same bank message twice, or in the wrong order | State goes backwards | Stored event IDs, guarded `UPDATE` (T5) | M4.1 | prompt | `BankCallbackTest.T5_theSameMessageTenTimesAtOnceCountsOnce`, `T5_anyOrderOfOldMessagesNeverMovesThePayment` |
+| E20 | A late "capture succeeded" arrives during a refund | REFUNDING wrongly becomes CAPTURED | Match on operation and bank key, not on state | M4.1 | prompt | `BankCallbackTest.T5_aLateCaptureMessageDuringARefundChangesNothing` |
+| E21 | A forged, old or unsigned message | Anyone can mark a payment as paid | HMAC, constant-time compare, 5 minute limit | M4.1 | prompt | `BankCallbackTest.aForgedOldOrUnsignedMessageIsRefused` |
 
 ## Background jobs
 
@@ -68,7 +68,7 @@ Update this file in the same pull request as the test. **Status** is `todo` or t
 | E35 | Two jobs are due at the same instant | Random order | The heap breaks ties by job ID | M6.1 | research | todo |
 | E36 | A job is cancelled while it sits in the heap | A cancelled job runs | The table is the truth: claiming it fails | M6.2 | research | todo |
 | E37 | Jobs that wait for each other in a circle | They wait for ever | Topological sort refuses the circle (T9) | M6.3 | prompt | todo |
-| E38 | A cache of size 1, or size 0 | Broken links in the list | Size 1 is tested; size 0 is refused | M4.4 | research | todo |
+| E38 | A cache of size 1, or size 0 | Broken links in the list | Size 1 is tested; size 0 is refused | M4.4 | research | `LruCacheTest.sizeOneWorksAndSizeZeroIsRefused` |
 | E39 | A payment at 00:00 in India, which is 18:30 UTC the day before | It lands in the wrong day's file | Days are cut in `Asia/Kolkata` | M6.4 | research | todo |
 
 ## Who may do what

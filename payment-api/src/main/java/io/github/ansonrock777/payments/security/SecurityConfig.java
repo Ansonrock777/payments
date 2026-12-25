@@ -25,7 +25,8 @@ class SecurityConfig {
         // every request, even ones another site triggers (lesson from Project A).
         AuthenticationEntryPoint unauthorized = (request, response, e) ->
                 Problems.write(response, 401, "Unauthorized", "Send an API key, or log in as staff.");
-        http.authorizeHttpRequests(auth -> auth.requestMatchers("/actuator/health", "/error")
+        http.authorizeHttpRequests(auth -> auth.requestMatchers(
+                                "/actuator/health", "/error", "/bank/callbacks") // the last one checks a signature
                         .permitAll()
                         .requestMatchers("/admin/**", "/jobs/**")
                         .hasRole("STAFF")

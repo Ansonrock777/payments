@@ -16,7 +16,7 @@ Only Anson's own answers move a concept to `explain-back passed`.
 | At-least-once delivery | M3.3 | explained |
 | Signed webhooks | M3.4 | explained |
 | Saga | M3.5 | explained |
-| LRU cache | M4.4 | not started |
+| LRU cache | M4.4 | explained |
 | Token bucket | M5.1 | not started |
 | Sliding window | M5.2 | not started |
 | Heap | M6.1 | not started |

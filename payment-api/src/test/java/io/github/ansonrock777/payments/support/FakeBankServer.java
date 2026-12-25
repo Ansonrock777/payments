@@ -8,6 +8,8 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.locks.LockSupport;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -34,6 +36,8 @@ public class FakeBankServer {
     /** How often the money of one payment really moved, as the bank sees it. */
     public record Counts(int authorised, int charged, int refunded, int voided) {}
 
+    public record Callback(String signature, String body) {}
+
     public static class Bank {
 
         private final HttpClient http = HttpClient.newHttpClient();
@@ -42,6 +46,11 @@ public class FakeBankServer {
         private final String url;
 
         Bank() throws Exception {
+            this(List.of("--bank.hang=4s")); // longer than our own read timeout in tests (2 s)
+        }
+
+        /** For tests that start everything themselves. {@code extra} are more settings for the bank. */
+        public Bank(List<String> extra) throws Exception {
             Path jar = Path.of(System.getProperty("fakebank.jar", "missing"));
             if (!Files.exists(jar)) {
                 throw new IllegalStateException(
@@ -53,15 +62,15 @@ public class FakeBankServer {
             }
             url = "http://localhost:" + port;
             Path log = Path.of("target", "fake-bank.log");
-            process = new ProcessBuilder(
-                            Path.of(System.getProperty("java.home"), "bin", "java")
-                                    .toString(),
-                            "-Djdk.net.unixdomain.tmpdir=" + Path.of("target").toAbsolutePath(),
-                            "-jar",
-                            jar.toString(),
-                            "--server.port=" + port,
-                            "--bank.hang=4s", // longer than our own read timeout in tests (2 s)
-                            "--bank.stop-with-parent=true")
+            List<String> command = new ArrayList<>(List.of(
+                    Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                    "-Djdk.net.unixdomain.tmpdir=" + Path.of("target").toAbsolutePath(),
+                    "-jar",
+                    jar.toString(),
+                    "--server.port=" + port,
+                    "--bank.stop-with-parent=true"));
+            command.addAll(extra);
+            process = new ProcessBuilder(command)
                     .redirectErrorStream(true)
                     .redirectOutput(log.toFile())
                     .start();
@@ -94,6 +103,11 @@ public class FakeBankServer {
         /** Lets a held answer go (DO_THEN_HOLD). */
         public void release(String bankKey) {
             must("POST", "/test/release/" + bankKey);
+        }
+
+        /** What the bank would send about this result: the signature and the exact body. */
+        public Callback callback(String bankKey) {
+            return json.readValue(must("GET", "/test/callbacks/" + bankKey), Callback.class);
         }
 
         public Counts counts(String paymentId) {
@@ -130,7 +144,7 @@ public class FakeBankServer {
                     HttpResponse.BodyHandlers.ofString());
         }
 
-        void stop() {
+        public void stop() {
             process.destroy();
         }
     }

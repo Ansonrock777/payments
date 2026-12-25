@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
@@ -88,7 +89,7 @@ public class Stubs {
             return "http://localhost:" + server.getAddress().getPort();
         }
 
-        void stop() {
+        public void stop() {
             server.stop(0);
         }
 
@@ -108,8 +109,10 @@ public class Stubs {
         private volatile Integer status;
         private volatile String type;
         private volatile String retryAfter;
+        private volatile int failOneIn;
+        private final AtomicInteger calls = new AtomicInteger();
 
-        Ledger() throws IOException {}
+        public Ledger() throws IOException {}
 
         /** 0 means: no answer at all, as if it were switched off. */
         public void next(int badStatus) {
@@ -120,6 +123,11 @@ public class Stubs {
             type = contentType;
             retryAfter = retryAfterHeader;
             status = badStatus;
+        }
+
+        /** For the long run: every n-th call gets a 500, half of them after the entry was written. */
+        public void failOneIn(int n) {
+            failOneIn = n;
         }
 
         public void heal() {
@@ -148,11 +156,17 @@ public class Stubs {
                 reply(exchange, bad, type, "{\"title\":\"No\",\"detail\":\"Account 7 does not exist.\"}");
                 return;
             }
+            int call = calls.incrementAndGet();
+            boolean fail = failOneIn > 0 && call % failOneIn == 0;
+            if (fail && call % 2 == 0) {
+                reply(exchange, 500, "text/plain", "");
+                return;
+            }
             boolean isNew;
             synchronized (this) {
                 isNew = entries.putIfAbsent(request.key(), request.path()) == null;
             }
-            reply(exchange, isNew ? 201 : 200, "application/json", "{}");
+            reply(exchange, fail ? 500 : isNew ? 201 : 200, "application/json", "{}");
         }
     }
 
@@ -162,7 +176,7 @@ public class Stubs {
         private final List<Request> received = new CopyOnWriteArrayList<>();
         private volatile int status = 200;
 
-        ShopServer() throws IOException {}
+        public ShopServer() throws IOException {}
 
         public void answer(int newStatus) {
             status = newStatus;

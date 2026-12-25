@@ -16,3 +16,6 @@ server:
 bank:
   # How long the bank says nothing when told to time out. Longer than any caller waits.
   hang: 30s
+  # Where to send the bank's own messages. Empty means none.
+  callback-url: ${BANK_CALLBACK_URL:}
+  callback-secret: ${PAYMENTS_BANK_CALLBACK_SECRET:only-for-tests-and-not-a-real-secret}

@@ -1,5 +1,6 @@
 package io.github.ansonrock777.payments.job;
 
+import io.github.ansonrock777.payments.common.CrashPoints;
 import io.github.ansonrock777.payments.job.JobHandler.Cancelled;
 import io.github.ansonrock777.payments.job.JobHandler.Dead;
 import io.github.ansonrock777.payments.job.JobHandler.Done;
@@ -29,17 +30,20 @@ public class JobWorker {
     private final JobRepository jobs;
     private final Clock clock;
     private final Duration lease;
+    private final CrashPoints crash;
     private final Map<JobType, JobHandler> handlers = new EnumMap<>(JobType.class);
 
     JobWorker(
             JobRepository jobs,
             Clock clock,
             List<JobHandler> handlers,
+            CrashPoints crash,
             @Value("${payments.jobs.lease}") Duration lease,
             @Value("${payments.http.connect-timeout}") Duration connect,
             @Value("${payments.http.read-timeout}") Duration read) {
         this.jobs = jobs;
         this.clock = clock;
+        this.crash = crash;
         this.lease = checkedLease(lease, connect, read);
         handlers.forEach(h -> this.handlers.put(h.type(), h));
     }
@@ -58,6 +62,7 @@ public class JobWorker {
         if (job == null) {
             return false;
         }
+        crash.reached("job-claimed", job.type());
         Outcome outcome;
         try {
             outcome = handlers.get(job.type()).run(job);
@@ -65,6 +70,7 @@ public class JobWorker {
             log.error("Job {} {} failed", job.id(), job.type(), e);
             outcome = new Retry("Unexpected error, see the log: " + e.getClass().getSimpleName());
         }
+        crash.reached("job-worked", job.type());
         if (!writeDown(job, outcome)) {
             log.warn("Job {} {} took too long and belongs to another worker now", job.id(), job.type());
         }
