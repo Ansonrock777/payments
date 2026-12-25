@@ -131,3 +131,10 @@ Decision: `amountPaise` is 1 to 10,000,000,000.
 Why: far above any real order here, and low enough that adding up amounts cannot overflow a `long`.
 Rejected: no limit. The largest `long` plus one more payment would become a negative total.
 ADR: none.  Decided by: Claude.
+
+## D-021 (2026-12-25, task M1.1) A false alarm in the secrets scan is listed by its exact fingerprint
+Decision: `.gitleaksignore` names one line of one commit. The test key is now 32 zero bytes.
+Why: the scanner flagged a test key that looked random. No real secret was in it.
+Rejected: ignoring the whole test folder, which would hide a real leak there later. Rewriting the
+branch, which needs a force push.
+ADR: none.  Decided by: Claude.
