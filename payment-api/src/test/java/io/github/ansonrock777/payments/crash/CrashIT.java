@@ -116,7 +116,7 @@ class CrashIT {
             if (answer.status() == 200 || answer.status() == 201) {
                 return answer;
             }
-            assertThat(answer.status()).as(answer.body()).isIn(202, 409);
+            assertThat(answer.status()).as(answer.body()).isIn(202, 409, 429);
             assertThat(Instant.now()).as("still no final answer: " + answer).isBefore(end);
             Thread.sleep(200);
         }

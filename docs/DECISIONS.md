@@ -261,3 +261,17 @@ Decision: 10,000 answers in memory, found by shop and key. The request hash is s
 Why: "not finished yet" changes, a final answer never does. So nothing ever has to be removed by hand.
 Rejected: caching everything with a time limit; Redis (one more server for something the table already does).
 ADR: none.  Decided by: Claude.
+
+## D-043 (2026-12-25, task M5.1) 100 requests at once, then 50 a second, for each shop
+Decision: a token bucket for each shop, asked right after the API key is checked and before anything is saved.
+Why: one capture is one request, so 50 a second is far more than a small shop needs. A 429 changes nothing, so the
+shop can send the same Idempotency-Key again.
+Rejected: one limit for everybody (user 1's flood would block user 2); a limit by IP address (shops can share one).
+Limit: requests with a wrong API key are not counted. That belongs in front of the app, in a proxy or firewall.
+ADR: [0005](adr/0005-token-bucket-or-sliding-window.md).  Decided by: Claude, the numbers are easy to change.
+
+## D-044 (2026-12-25, task M5.2) The benchmark is a test with its own Maven profile
+Decision: `mvnw test -Pbench -pl payment-api`. JMH's annotation processor is named in the compiler plugin.
+Why: no extra plugin or module. Since JDK 23 an unnamed processor is silently not run, and no benchmark would exist.
+Rejected: a separate Maven module like in Project A.
+ADR: none.  Decided by: Claude.

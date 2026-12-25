@@ -70,6 +70,10 @@ payments:
     workers: 4
     # A job belongs to one worker for this long. Must be longer than two slow HTTP calls.
     lease: 60s
+  rate-limit:
+    # Per shop: this many at once, and after that this many a second.
+    burst: 100
+    per-second: 50
   idempotency:
     # Final answers kept in memory, so a repeat needs no database. Under 1 KB each.
     cache-size: 10000

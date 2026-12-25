@@ -63,8 +63,8 @@ Update this file in the same pull request as the test. **Status** is `todo` or t
 | ID | What happens | What would go wrong | What handles it | Task | Origin | Status |
 |---|---|---|---|---|---|---|
 | E32 | Amount is 0, negative, 1.5, "500", or larger than a `long` | Wrong or free payments | Strict JSON, validation, database check | M1.3 | research | `PaymentApiTest.aBadAmountIsRefused` |
-| E33 | One shop floods the API | Other shops are slowed down | Token bucket per shop (T8) | M5.1 | prompt | todo |
-| E34 | The clock goes backwards, or a bucket sits idle for a year | Negative tokens, or a number overflow | Never less than 0 time passed; cap before multiplying | M5.1 | research | todo |
+| E33 | One shop floods the API | Other shops are slowed down | Token bucket per shop (T8) | M5.1 | prompt | `ShopLimitsTest.T8_aShopThatFloodsUsGets429AndOthersAreFine` |
+| E34 | The clock goes backwards, or a bucket sits idle for a year | Negative tokens, or a number overflow | Never less than 0 time passed; cap before multiplying | M5.1 | research | `RateLimiterTest.aYearOfSilenceDoesNotOverflow`, `aClockThatIsSetBackNeitherTakesTokensNorBlocksTheShop` |
 | E35 | Two jobs are due at the same instant | Random order | The heap breaks ties by job ID | M6.1 | research | todo |
 | E36 | A job is cancelled while it sits in the heap | A cancelled job runs | The table is the truth: claiming it fails | M6.2 | research | todo |
 | E37 | Jobs that wait for each other in a circle | They wait for ever | Topological sort refuses the circle (T9) | M6.3 | prompt | todo |

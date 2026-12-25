@@ -1,6 +1,7 @@
 package io.github.ansonrock777.payments.security;
 
 import io.github.ansonrock777.payments.merchant.MerchantRepository;
+import io.github.ansonrock777.payments.ratelimit.ShopLimits;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -20,7 +21,7 @@ import org.springframework.security.web.authentication.www.BasicAuthenticationFi
 class SecurityConfig {
 
     @Bean
-    SecurityFilterChain api(HttpSecurity http, MerchantRepository merchants) throws Exception {
+    SecurityFilterChain api(HttpSecurity http, MerchantRepository merchants, ShopLimits limits) throws Exception {
         // No "WWW-Authenticate: Basic" header: it makes a browser remember the login and send it with
         // every request, even ones another site triggers (lesson from Project A).
         AuthenticationEntryPoint unauthorized = (request, response, e) ->
@@ -34,7 +35,7 @@ class SecurityConfig {
                         .hasRole("SHOP")
                         .anyRequest()
                         .authenticated())
-                .addFilterBefore(new ApiKeyFilter(merchants), BasicAuthenticationFilter.class)
+                .addFilterBefore(new ApiKeyFilter(merchants, limits), BasicAuthenticationFilter.class)
                 .httpBasic(basic -> basic.authenticationEntryPoint(unauthorized))
                 .exceptionHandling(e -> e.authenticationEntryPoint(unauthorized)
                         .accessDeniedHandler((request, response, denied) ->

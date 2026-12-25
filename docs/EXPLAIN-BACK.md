@@ -124,3 +124,23 @@ Each concept has four kinds of question: **Predict**, **Explain**, **Change** an
    should not need the last lock on the door.</details>
 9. **Break:** in `BankClient` treat a timeout as a refusal and run `LongRunIT`. What do you see?
    <details><summary>Answer</summary>Payments that are `FAILED` although the bank has charged.</details>
+
+## M5 Rate limiter
+
+1. **Predict:** a bucket holds 3 and gets 2 a second. 10 requests come at once. How many get through, and what is the wait?
+   <details><summary>Answer</summary>3 get through. The next token is there in half a second.</details>
+2. **Predict:** shop 1 floods the API. What does shop 2 notice?
+   <details><summary>Answer</summary>Nothing from the limiter, because it has its own bucket.</details>
+3. **Predict:** a shop gets a 429 for a capture and sends it again with the same key. What happens?
+   <details><summary>Answer</summary>It works. The 429 came before the key was saved.</details>
+4. **Explain:** why is there no background job that fills the buckets?
+   <details><summary>Answer</summary>We work out what was added when the next request comes. 1,000 quiet shops cost nothing.</details>
+5. **Explain:** why does `TokenBucket` compare before it multiplies?
+   <details><summary>Answer</summary>A year in nanoseconds times 1,000 does not fit in a `long`. It becomes a wrong
+   number, and the shop is blocked for no reason.</details>
+6. **Explain:** the window is O(1) "on average". What is the worst single call?
+   <details><summary>Answer</summary>O(limit), when all old times fall out together. But each time falls out only once.</details>
+7. **Change:** allow 20 at once and 10 a second. Which file?
+   <details><summary>Answer</summary>`application.yml`, `payments.rate-limit`. No code.</details>
+8. **Break:** remove `synchronized` from `tryTake`. Which test fails, and with which number?
+   <details><summary>Answer</summary>`manyThreadsGetExactlyTheBurst`. We saw 1,334 instead of 1,000.</details>
