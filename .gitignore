@@ -1,0 +1,33 @@
+# Secrets and local-only files
+.env
+.env.*
+!.env.example
+CLAUDE.local.md
+.claude/settings.local.json
+
+# Java / Maven
+target/
+*.class
+*.log
+hs_err_pid*
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+next-env.d.ts
+
+# IDE and OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Other AI tools' local copies (not tracked)
+AGENTS.md
+.codex/

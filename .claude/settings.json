@@ -1,0 +1,39 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(**/.env)",
+      "Edit(**/.env)",
+      "Read(**/.env.local)",
+      "Edit(**/.env.local)",
+      "Read(**/.env.*.local)",
+      "Edit(**/.env.*.local)",
+      "Read(**/.env.development)",
+      "Edit(**/.env.development)",
+      "Read(**/.env.production)",
+      "Edit(**/.env.production)",
+      "Read(**/.env.test)",
+      "Edit(**/.env.test)"
+    ],
+    "ask": [
+      "Bash(docker compose down -v:*)",
+      "Bash(aws:*)",
+      "Bash(terraform:*)",
+      "PowerShell(docker compose down -v:*)",
+      "PowerShell(aws:*)",
+      "PowerShell(terraform:*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"$CLAUDE_PROJECT_DIR/scripts/hooks/block-applied-migration.ps1\""
+          }
+        ]
+      }
+    ]
+  }
+}

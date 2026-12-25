@@ -1,0 +1,75 @@
+# Decisions
+
+One entry per decision a future reader could ask "why is it like this?" about.
+Newest at the bottom. Big ones also have an ADR in [adr/](adr/).
+
+## D-001 (2026-12-25, task S0) Java 25 and Spring Boot 4.2.x, the same as the ledger
+Decision: Java 25 and Spring Boot 4.2.x. Exact versions are pinned in M0.1.
+Why: both are already installed and proven in Project A, so its helpers can be reused.
+Rejected: Java 21 from the older guide. It would be a second version to keep for no gain.
+ADR: none.  Decided by: Claude (build prompt default).
+
+## D-002 (2026-12-25, task S0) Claude ships its own pull requests
+Decision: Claude commits, pushes, opens a PR, reviews it and squash-merges when CI is green.
+Why: same way of working as Project A, and the PR list doubles as study material.
+Rejected: asking before every commit (build prompt default), too slow for this pace.
+ADR: none.  Decided by: Anson.
+
+## D-003 (2026-12-25, task S0) Build straight through
+Decision: go from task to task without check-ins. Study notes are written for later.
+Why: Anson wants to study the finished project and ask questions then.
+Rejected: one task per session with a stop after each (build prompt 2.3).
+ADR: none.  Decided by: Anson.
+
+## D-004 (2026-12-25, task S0) The repo is public from the first commit
+Decision: github.com/Ansonrock777/payments is public now. Commits use the GitHub no-reply email.
+Why: Anson's choice. It means a secret in any commit is public at once, so the scan starts in M0.4.
+Rejected: private until M9 (build prompt default).
+ADR: none.  Decided by: Anson.
+
+## D-005 (2026-12-25, task S0) Postgres on port 5435, not 5434
+Decision: B's Postgres uses host port 5435.
+Why: the build prompt says 5434, but the ledger's `scripts/review-stack.ps1` already uses 5434
+for its test database, and both projects should be able to run together.
+Rejected: changing the ledger. It must not be edited from here.
+ADR: none.  Decided by: Claude.
+
+## D-006 (2026-12-25, task S0) Study questions go in a file
+Decision: `docs/EXPLAIN-BACK.md`, not chat. The staff console will be built. AWS is decided at M8.
+Why: the same as Project A.
+Rejected: quizzes in chat.
+ADR: none.  Decided by: Anson (console), Claude (defaults for the rest).
+
+## D-007 (2026-12-25, task M7.0) The console is designed in a file before any code
+Decision: research, then `docs/DESIGN.md`, then the screens. New task M7.0.
+Why: Anson asked for it. A written design can be checked and argued with before it costs code.
+Rejected: designing in code during M7.
+ADR: none.  Decided by: Anson.
+
+## D-008 (2026-12-25, tasks M2.5 and M3.6) Cancel and expiry are added
+Decision: two new states. AUTHORISED can go to VOIDING, then VOIDED, or back to AUTHORISED if the
+bank refuses. A job cancels approvals nobody captured after 7 days.
+Why: without it a customer's money could be held for ever. Stripe's holds usually last 7 days.
+Rejected: leaving it out and listing it under "not built".
+ADR: none.  Decided by: Anson, after the research.
+
+## D-009 (2026-12-25, task M1.4) Staff audit log is added
+Decision: one append-only table: who, what, which record, when. Never a secret.
+Why: "who pressed Retry?" must have an answer. It costs one table.
+Rejected: relying on log files, which are rotated away.
+ADR: none.  Decided by: Anson, after the research.
+
+## D-010 (2026-12-25, task M3.7) API keys and webhook secrets can be replaced
+Decision: staff can replace both. A replaced API key stops at once. A replaced webhook secret
+overlaps with the new one for a while.
+Why: a leaked key must be stoppable. A webhook secret needs the overlap because the shop cannot
+change its side at the same instant.
+Rejected: an overlap for API keys too. For a leaked key, "stops now" is the safer default.
+ADR: none.  Decided by: Anson (the feature), Claude (the overlap rule).
+
+## D-011 (2026-12-25, task S0) No permission prompts for git
+Decision: `.claude/settings.json` does not ask before commit, push or PR merge. It still blocks
+`.env` files and committed migrations, and asks before `docker compose down -v`, aws and terraform.
+Why: follows from D-002 and D-003.
+Rejected: the build prompt's list, which would stop the build at every commit.
+ADR: none.  Decided by: Anson.

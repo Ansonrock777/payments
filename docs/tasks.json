@@ -1,0 +1,799 @@
+{
+  "project": "payments",
+  "rules": "Claude may change only status, passes and notes.",
+  "tasks": [
+    {
+      "id": "S0",
+      "title": "Memory files and CLAUDE.md",
+      "depends_on": [],
+      "concepts": [],
+      "done_when": [
+        "CLAUDE.md approved by Anson",
+        "Repo on GitHub",
+        "All checks green, documents updated"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M0.1",
+      "title": "payment-api and fake-bank start; versions pinned; Spotless",
+      "depends_on": [
+        "S0"
+      ],
+      "concepts": [],
+      "done_when": [
+        "Both apps answer /actuator/health",
+        "Versions logged in DECISIONS.md",
+        "All checks green, documents updated"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M0.2",
+      "title": "Postgres in Docker on 5435 with two roles and scripts",
+      "depends_on": [
+        "M0.1"
+      ],
+      "concepts": [],
+      "done_when": [
+        "db-up and db-down work",
+        "App role has no DELETE or TRUNCATE",
+        "All checks green, documents updated"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M0.3",
+      "title": "Flyway, Testcontainers, PropertyCheck, ArchUnit rule",
+      "depends_on": [
+        "M0.2"
+      ],
+      "concepts": [],
+      "done_when": [
+        "Migrations run in a Testcontainers Postgres",
+        "ArchUnit rule fails on an impure class",
+        "All checks green, documents updated"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M0.4",
+      "title": "CI, secrets scan, settings and hook",
+      "depends_on": [
+        "M0.3"
+      ],
+      "concepts": [],
+      "done_when": [
+        "CI green on a pull request",
+        "Hook blocks an edit to a committed migration",
+        "All checks green, documents updated"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M1.1",
+      "title": "Merchants, API keys, encrypted secrets, staff login",
+      "depends_on": [
+        "M0.4"
+      ],
+      "concepts": [
+        "API key hashing"
+      ],
+      "done_when": [
+        "Wrong key gives 401",
+        "Shop key on a staff endpoint gives 403",
+        "All checks green, documents updated"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M1.2",
+      "title": "Payment and history tables, state machine, guarded update",
+      "depends_on": [
+        "M1.1"
+      ],
+      "concepts": [
+        "state machines",
+        "guarded update"
+      ],
+      "done_when": [
+        "Every illegal move is refused",
+        "Two threads, one winner",
+        "All checks green, documents updated"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M1.3",
+      "title": "POST /payments and GET /payments/{id}",
+      "depends_on": [
+        "M1.2"
+      ],
+      "concepts": [],
+      "done_when": [
+        "Validation tests pass (E32, E42)",
+        "Shop 1 cannot see shop 2's payment (E40)",
+        "All checks green, documents updated"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M1.4",
+      "title": "Staff audit log (added after research, D-009)",
+      "depends_on": [
+        "M1.1"
+      ],
+      "concepts": [
+        "audit log"
+      ],
+      "done_when": [
+        "Every staff change leaves one row with who, what and when",
+        "No secret is stored in it",
+        "All checks green, documents updated"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M2.1",
+      "title": "Fake bank with chosen misbehaviour and its own tests",
+      "depends_on": [
+        "M1.3"
+      ],
+      "concepts": [
+        "fault injection"
+      ],
+      "done_when": [
+        "Each fault can be chosen by a test",
+        "A repeated bank key returns the first result",
+        "Void is supported",
+        "All checks green, documents updated"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M2.2",
+      "title": "Idempotency keys",
+      "depends_on": [
+        "M2.1"
+      ],
+      "concepts": [
+        "idempotency across a network call"
+      ],
+      "done_when": [
+        "Red first: two charges without keys, output kept in PROGRESS.md",
+        "E11 to E16 pass",
+        "All checks green, documents updated"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M2.3",
+      "title": "Authorise and capture in two transactions",
+      "depends_on": [
+        "M2.2"
+      ],
+      "concepts": [
+        "two transactions around a call"
+      ],
+      "done_when": [
+        "T1 passes in a row and all at once",
+        "T2 passes",
+        "E18 and E31 pass",
+        "All checks green, documents updated"
+      ],
+      "tests": [
+        "T1",
+        "T2"
+      ],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M2.4",
+      "title": "Refund, timeouts and recoverStuck",
+      "depends_on": [
+        "M2.3"
+      ],
+      "concepts": [
+        "crash recovery"
+      ],
+      "done_when": [
+        "T3 passes",
+        "A refused refund, then a second try, works",
+        "E04, E06, E08, E09, E10, E15 and E17 pass",
+        "All checks green, documents updated"
+      ],
+      "tests": [
+        "T3"
+      ],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M2.5",
+      "title": "Cancel an uncaptured payment (added after research, D-008)",
+      "depends_on": [
+        "M2.4"
+      ],
+      "concepts": [
+        "voiding a hold"
+      ],
+      "done_when": [
+        "A cancelled payment is released at the bank once",
+        "Cancel and capture at the same moment: one wins (E43)",
+        "All checks green, documents updated"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M3.1",
+      "title": "Jobs table and worker",
+      "depends_on": [
+        "M2.4"
+      ],
+      "concepts": [
+        "outbox",
+        "leases and SKIP LOCKED"
+      ],
+      "done_when": [
+        "Red first: two workers take one job",
+        "E07, E22 and E23 pass",
+        "All checks green, documents updated"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M3.2",
+      "title": "Backoff, jitter, policy per job type, dead jobs, staff retry; recovery becomes a job",
+      "depends_on": [
+        "M3.1",
+        "M1.4"
+      ],
+      "concepts": [
+        "retries, backoff, jitter and dead jobs"
+      ],
+      "done_when": [
+        "E24 and E25 pass",
+        "A staff retry is in the audit log",
+        "All checks green, documents updated"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M3.3",
+      "title": "Ledger client and jobs",
+      "depends_on": [
+        "M3.2"
+      ],
+      "concepts": [
+        "at-least-once delivery"
+      ],
+      "done_when": [
+        "T6 passes",
+        "E27 and E28 pass",
+        "T1 and T6 pass against the real ledger with -Pe2e",
+        "All checks green, documents updated"
+      ],
+      "tests": [
+        "T6"
+      ],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M3.4",
+      "title": "Signed webhooks and the demo shop",
+      "depends_on": [
+        "M3.2"
+      ],
+      "concepts": [
+        "signed webhooks"
+      ],
+      "done_when": [
+        "T7 passes",
+        "Bad, old and missing signatures are rejected",
+        "E30 passes",
+        "All checks green, documents updated"
+      ],
+      "tests": [
+        "T7"
+      ],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M3.5",
+      "title": "Saga: refund when the ledger refuses for good",
+      "depends_on": [
+        "M3.3"
+      ],
+      "concepts": [
+        "saga"
+      ],
+      "done_when": [
+        "The customer is refunded once",
+        "All checks green, documents updated"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M3.6",
+      "title": "Expire approvals nobody captured (added after research, D-008)",
+      "depends_on": [
+        "M3.2",
+        "M2.5"
+      ],
+      "concepts": [
+        "expiry by scheduled job"
+      ],
+      "done_when": [
+        "An approval older than 7 days is cancelled, tested with a fake clock",
+        "A capture that starts first wins (E44)",
+        "All checks green, documents updated"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M3.7",
+      "title": "Replace API keys and webhook secrets (added after research, D-010)",
+      "depends_on": [
+        "M3.4",
+        "M1.4"
+      ],
+      "concepts": [
+        "secret rotation"
+      ],
+      "done_when": [
+        "An old API key stops working (E45)",
+        "Both signatures are sent during the overlap (E46)",
+        "All checks green, documents updated"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M4.1",
+      "title": "Signed bank callbacks, stored event IDs",
+      "depends_on": [
+        "M3.5"
+      ],
+      "concepts": [
+        "out-of-order messages"
+      ],
+      "done_when": [
+        "T5 passes",
+        "E20 and E21 pass",
+        "All checks green, documents updated"
+      ],
+      "tests": [
+        "T5"
+      ],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M4.2",
+      "title": "Crash points and kill tests",
+      "depends_on": [
+        "M4.1"
+      ],
+      "concepts": [
+        "crash testing"
+      ],
+      "done_when": [
+        "T4 passes with the real jar",
+        "All checks green, documents updated"
+      ],
+      "tests": [
+        "T4"
+      ],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M4.3",
+      "title": "Seeded long run with random faults",
+      "depends_on": [
+        "M4.2"
+      ],
+      "concepts": [
+        "randomised testing with seeds"
+      ],
+      "done_when": [
+        "Bank charges match captured payments and ledger entries",
+        "All checks green, documents updated"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M4.4",
+      "title": "LRU cache for saved answers",
+      "depends_on": [
+        "M2.2"
+      ],
+      "concepts": [
+        "LRU cache"
+      ],
+      "done_when": [
+        "Matches LinkedHashMap in a property test",
+        "E38 passes",
+        "All checks green, documents updated"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M5.1",
+      "title": "Token bucket, wired in per shop",
+      "depends_on": [
+        "M4.3"
+      ],
+      "concepts": [
+        "token bucket"
+      ],
+      "done_when": [
+        "T8 passes",
+        "E34 passes",
+        "All checks green, documents updated"
+      ],
+      "tests": [
+        "T8"
+      ],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M5.2",
+      "title": "Sliding window, JMH comparison, ADR",
+      "depends_on": [
+        "M5.1"
+      ],
+      "concepts": [
+        "sliding window"
+      ],
+      "done_when": [
+        "ADR has measured numbers",
+        "All checks green, documents updated"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M6.1",
+      "title": "Binary min-heap with property tests",
+      "depends_on": [
+        "M3.2"
+      ],
+      "concepts": [
+        "heap"
+      ],
+      "done_when": [
+        "Matches PriorityQueue in a property test",
+        "E35 passes",
+        "All checks green, documents updated"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M6.2",
+      "title": "Scheduler built on the heap",
+      "depends_on": [
+        "M6.1"
+      ],
+      "concepts": [
+        "scheduling"
+      ],
+      "done_when": [
+        "Wakes early for a sooner job",
+        "Rebuilds after a restart",
+        "E36 passes",
+        "All checks green, documents updated"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M6.3",
+      "title": "Topological sort and circle check",
+      "depends_on": [
+        "M6.2"
+      ],
+      "concepts": [
+        "topological sort"
+      ],
+      "done_when": [
+        "T9 passes",
+        "All checks green, documents updated"
+      ],
+      "tests": [
+        "T9"
+      ],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M6.4",
+      "title": "End-of-day chain: bank file, upload, reconcile",
+      "depends_on": [
+        "M6.3",
+        "M3.3"
+      ],
+      "concepts": [
+        "reconciliation"
+      ],
+      "done_when": [
+        "T10 passes against the real ledger",
+        "E39 passes",
+        "All checks green, documents updated"
+      ],
+      "tests": [
+        "T10"
+      ],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M7.0",
+      "title": "Design research and docs/DESIGN.md (added on Anson's request, D-007)",
+      "depends_on": [
+        "S0"
+      ],
+      "concepts": [
+        "design tokens"
+      ],
+      "done_when": [
+        "DESIGN.md covers every screen, state and size",
+        "Every colour pair measured for contrast",
+        "All checks green, documents updated"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M7.1",
+      "title": "Console scaffold, typed client, sign-in",
+      "depends_on": [
+        "M7.0",
+        "M6.4"
+      ],
+      "concepts": [],
+      "done_when": [
+        "Tokens match DESIGN.md",
+        "Sign-in works",
+        "All checks green, documents updated"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M7.2",
+      "title": "Payments list and dead jobs",
+      "depends_on": [
+        "M7.1"
+      ],
+      "concepts": [],
+      "done_when": [
+        "Loading, empty and error states exist",
+        "Keyboard works",
+        "All checks green, documents updated"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M7.3",
+      "title": "Payment detail with the timeline",
+      "depends_on": [
+        "M7.2"
+      ],
+      "concepts": [],
+      "done_when": [
+        "Waiting time is drawn dashed, with a label",
+        "All checks green, documents updated"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M7.4",
+      "title": "Playwright, axe, screenshots",
+      "depends_on": [
+        "M7.3"
+      ],
+      "concepts": [],
+      "done_when": [
+        "\"Find a dead job, retry it, see it done\" passes",
+        "axe finds nothing",
+        "Screenshots checked in light, dark and 375 px",
+        "All checks green, documents updated"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M8.1",
+      "title": "Container images and full Compose start",
+      "depends_on": [
+        "M7.4"
+      ],
+      "concepts": [],
+      "done_when": [
+        "Starts from a clean clone",
+        "All checks green, documents updated"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M8.2",
+      "title": "k6 load test",
+      "depends_on": [
+        "M8.1"
+      ],
+      "concepts": [
+        "load testing"
+      ],
+      "done_when": [
+        "Requests per second and p95, laptop named",
+        "Ledger drain time measured",
+        "All checks green, documents updated"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M8.3",
+      "title": "AWS demo (only after Anson says yes)",
+      "depends_on": [
+        "M8.2"
+      ],
+      "concepts": [
+        "AWS deploy basics and reading logs"
+      ],
+      "done_when": [
+        "Billing alert set by Anson first",
+        "Everything deleted afterwards",
+        "All checks green, documents updated"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M9.1",
+      "title": "README, diagrams, design.md, ADRs",
+      "depends_on": [
+        "M8.2"
+      ],
+      "concepts": [],
+      "done_when": [
+        "Four diagrams match the code",
+        "At least 3 ADRs",
+        "All checks green, documents updated"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M9.2",
+      "title": "Demo script",
+      "depends_on": [
+        "M9.1"
+      ],
+      "concepts": [],
+      "done_when": [
+        "Runs in 3 minutes",
+        "All checks green, documents updated"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M9.3",
+      "title": "Resume bullets, secrets scan, final checks",
+      "depends_on": [
+        "M9.2"
+      ],
+      "concepts": [],
+      "done_when": [
+        "Only measured numbers",
+        "No secrets in git",
+        "All checks green, documents updated"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    }
+  ]
+}
