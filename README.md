@@ -169,7 +169,7 @@ Start at [docs/concepts](docs/concepts/README.md).
 
 ## More
 
-- [Demo script](docs/demo-script.md) · [Design and trade-offs](docs/design.md)
+- [Demo script](docs/demo-script.md) · [Design and trade-offs](docs/system-design.md)
 - [Edge cases, and the test for each one](docs/EDGE-CASES.md)
 - [Decisions and why](docs/DECISIONS.md) · [the 5 big ones](docs/adr)
 - [Questions to test yourself](docs/EXPLAIN-BACK.md) · [What was asked for](docs/BUILD-PROMPT.md) · [Research](docs/RESEARCH.md)
