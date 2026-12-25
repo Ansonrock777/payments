@@ -97,6 +97,16 @@
     <build>
         <plugins>
             <plugin>
+                <!-- The tests start the real fake bank. `verify` in the repo root builds its jar first. -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <systemPropertyVariables>
+                        <fakebank.jar>${project.basedir}/../fake-bank/target/fake-bank-${project.version}.jar</fakebank.jar>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
+            <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>

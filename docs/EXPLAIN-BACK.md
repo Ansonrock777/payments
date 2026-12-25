@@ -45,3 +45,30 @@ Each concept has four kinds of question: **Predict**, **Explain**, **Change** an
 7. **Break:** remove `AND state = :from` from `PaymentRepository.move` and run `GuardedUpdateTest`. What do
    you see?
    <details><summary>Answer</summary>"Expected size: 1 but was: 10". All ten threads win.</details>
+
+## M2 Bank and idempotency
+
+1. **Predict:** the shop sends the same capture twice, and the bank is still busy with the first. What does
+   the second one get?
+   <details><summary>Answer</summary>409 with `Retry-After: 1`. We cannot replay an answer we do not have yet.</details>
+2. **Predict:** the bank charges user 1 and then the connection breaks. What does the shop get, and what is
+   the state?
+   <details><summary>Answer</summary>202 and `CAPTURING`. Recovery asks the bank later and moves it to `CAPTURED`.</details>
+3. **Explain:** we already have the shop's key. Why do we also send our own key to the bank?
+   <details><summary>Answer</summary>The shop's key stops the shop's repeats. The bank key stops ours: after
+   a crash we send the request again, and only the bank knows if the first one arrived.</details>
+4. **Explain:** why does recovery build `pay_x:capture` from the payment and not make a random key?
+   <details><summary>Answer</summary>After a crash a random key is gone. We can always build the same one again.</details>
+5. **Explain:** the bank says 404 for our key. Why is the payment not `FAILED`?
+   <details><summary>Answer</summary>404 means the request never arrived. Nobody refused anything, so we send it again.</details>
+6. **Explain:** after `ON CONFLICT DO NOTHING` changed 0 rows, why is the row read in a second statement?
+   <details><summary>Answer</summary>In READ COMMITTED each statement sees what was committed before it began.
+   The insert began before the other request committed, so only a new statement is sure to see the row.</details>
+7. **Change:** make the retry hint 2 seconds instead of 1. Which test tells you?
+8. **Change:** add a fault `REFUSE_THEN_TIMEOUT` to the bank. Which state should the payment end in?
+   <details><summary>Answer</summary>`FAILED` for a capture, but only after recovery asked. Until then `CAPTURING`.</details>
+9. **Break:** in `BankClient.unknown`, return `Known(false, ...)`. What happens to user 1?
+   <details><summary>Answer</summary>User 1 has paid, but the payment says `FAILED`. T3 fails: "expected 202 but was 200".</details>
+10. **Break:** remove the attempt check in `PaymentFinisher`. Which test fails, and what would go wrong?
+   <details><summary>Answer</summary>`lateNewsAboutAnOldTryIsIgnored`. The refusal of try 1 would end try 2, while
+   the bank is paying the money back.</details>

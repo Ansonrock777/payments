@@ -17,6 +17,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.MountableFile;
@@ -80,6 +81,11 @@ public class PostgresTestDatabase {
     PaymentFixtures paymentFixtures(
             JdbcClient jdbc, TransactionTemplate tx, MerchantService merchants, PaymentRepository payments) {
         return new PaymentFixtures(jdbc, tx, merchants, payments);
+    }
+
+    @Bean
+    ShopClient shopClient(MockMvc mvc) {
+        return new ShopClient(mvc);
     }
 
     /** A plain JDBC connection as the owner (a superuser): for tests that prove the triggers stop even it. */

@@ -52,6 +52,14 @@ payments:
     password: ${PAYMENTS_STAFF_PASSWORD}
   # 32 random bytes in base64. Encrypts the webhook signing secrets in the database.
   secrets-key: ${PAYMENTS_SECRETS_KEY}
+  bank:
+    url: ${PAYMENTS_BANK_URL:http://localhost:8091}
+    connect-timeout: 2s
+    read-timeout: 5s
+  recovery:
+    every: 5s
+    # Longer than connect-timeout plus read-timeout, so we do not ask about calls that are still running.
+    stuck-after: 10s
 
 management:
   endpoints:

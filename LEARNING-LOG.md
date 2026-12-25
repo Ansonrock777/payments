@@ -8,8 +8,8 @@ Only Anson's own answers move a concept to `explain-back passed`.
 | State machines | M1.2 | explained |
 | Guarded update (added) | M1.2 | explained |
 | Storing secrets (added) | M1.1 | explained |
-| Idempotency across a network call | M2.2 | not started |
-| Crash recovery | M2.4 | not started |
+| Idempotency across a network call | M2.2 | explained |
+| Crash recovery | M2.4 | explained |
 | Outbox | M3.1 | not started |
 | Leases and `SKIP LOCKED` | M3.1 | not started |
 | Retries, backoff, jitter and dead jobs | M3.2 | not started |

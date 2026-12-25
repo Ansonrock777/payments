@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import io.github.ansonrock777.payments.support.IntegrationTest;
 import io.github.ansonrock777.payments.support.PaymentFixtures;
 import io.github.ansonrock777.payments.support.PaymentFixtures.Shop;
+import io.github.ansonrock777.payments.support.ShopClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -45,6 +46,7 @@ class PaymentApiTest {
     private ResultActions send(String body) throws Exception {
         return mvc.perform(post("/payments")
                 .with(shop.key())
+                .header("Idempotency-Key", ShopClient.newKey())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body));
     }
@@ -53,7 +55,7 @@ class PaymentApiTest {
     void aPaymentCanBeCreatedAndReadBack() throws Exception {
         String location = create("49900", "\"tok_ok\"", "\"order-118\"")
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.state").value("CREATED"))
+                .andExpect(jsonPath("$.state").value("AUTHORISED"))
                 .andExpect(jsonPath("$.amountPaise").value(49900))
                 .andReturn()
                 .getResponse()

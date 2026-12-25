@@ -1,10 +1,14 @@
 package io.github.ansonrock777.payments.payment;
 
+import io.github.ansonrock777.payments.bank.BankAnswer;
 import io.github.ansonrock777.payments.common.Crypto;
+import io.github.ansonrock777.payments.payment.algorithm.BankOperation;
 import io.github.ansonrock777.payments.payment.algorithm.PaymentState;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Duration;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -53,6 +57,15 @@ public class PaymentRepository {
                 .single();
     }
 
+    /** Reads the payment and keeps others from changing it until the transaction ends. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Payment lock(long id) {
+        return jdbc.sql("SELECT * FROM payments WHERE id = :id FOR UPDATE")
+                .param("id", id)
+                .query(PaymentRepository::map)
+                .single();
+    }
+
     /**
      * The guarded update: the only way a payment changes state. {@code WHERE state = :from} lets exactly
      * one caller win. A second caller waits for the first one's row lock, then Postgres checks the WHERE
@@ -78,6 +91,59 @@ public class PaymentRepository {
         }
         addHistory(id, from, to, cause);
         return true;
+    }
+
+    /**
+     * Starts an operation: AUTHORISED to CAPTURING, for example. A refund or cancel also gets its next
+     * attempt number, in the same transaction.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean start(long id, BankOperation operation, Cause cause) {
+        if (!move(id, operation.from(), operation.waiting(), cause)) {
+            return false;
+        }
+        if (operation == BankOperation.REFUND) {
+            jdbc.sql("UPDATE payments SET refund_attempt = refund_attempt + 1 WHERE id = :id")
+                    .param("id", id)
+                    .update();
+        } else if (operation == BankOperation.VOID) {
+            jdbc.sql("UPDATE payments SET void_attempt = void_attempt + 1 WHERE id = :id")
+                    .param("id", id)
+                    .update();
+        }
+        return true;
+    }
+
+    /** Payments that have waited for the bank for at least this long, the longest wait first. */
+    public List<Payment> findWaiting(Duration atLeast) {
+        return jdbc.sql("""
+                        SELECT * FROM payments
+                        WHERE state IN ('AUTHORISING', 'CAPTURING', 'REFUNDING', 'VOIDING')
+                          AND updated_at <= clock_timestamp() - make_interval(secs => :seconds)
+                        ORDER BY updated_at LIMIT 100
+                        """)
+                .param("seconds", atLeast.toMillis() / 1000.0)
+                .query(PaymentRepository::map)
+                .list();
+    }
+
+    /** Keeps what the bank told us next to the payment. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void saveAnswer(long id, BankOperation operation, BankAnswer.Known answer) {
+        jdbc.sql("""
+                        UPDATE payments SET
+                            bank_payment_id   = coalesce(:bankPaymentId, bank_payment_id),
+                            capture_reference = CASE WHEN :operation = 'CAPTURE' THEN :reference ELSE capture_reference END,
+                            refund_reference  = CASE WHEN :operation = 'REFUND' THEN :reference ELSE refund_reference END,
+                            failure_reason    = :reason
+                        WHERE id = :id
+                        """)
+                .param("bankPaymentId", answer.bankPaymentId())
+                .param("operation", operation.name())
+                .param("reference", answer.reference())
+                .param("reason", answer.reason())
+                .param("id", id)
+                .update();
     }
 
     private void addHistory(long id, PaymentState from, PaymentState to, Cause cause) {

@@ -176,8 +176,8 @@
         "All checks green, documents updated"
       ],
       "tests": [],
-      "status": "todo",
-      "passes": false,
+      "status": "done",
+      "passes": true,
       "notes": ""
     },
     {
@@ -195,8 +195,8 @@
         "All checks green, documents updated"
       ],
       "tests": [],
-      "status": "todo",
-      "passes": false,
+      "status": "done",
+      "passes": true,
       "notes": ""
     },
     {
@@ -218,8 +218,8 @@
         "T1",
         "T2"
       ],
-      "status": "todo",
-      "passes": false,
+      "status": "done",
+      "passes": true,
       "notes": ""
     },
     {
@@ -240,8 +240,8 @@
       "tests": [
         "T3"
       ],
-      "status": "todo",
-      "passes": false,
+      "status": "done",
+      "passes": true,
       "notes": ""
     },
     {
@@ -259,8 +259,8 @@
         "All checks green, documents updated"
       ],
       "tests": [],
-      "status": "todo",
-      "passes": false,
+      "status": "done",
+      "passes": true,
       "notes": ""
     },
     {
