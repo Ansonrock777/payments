@@ -182,3 +182,51 @@ Decision: a shop can let go of an approved payment. States `VOIDING` and `VOIDED
 Why: Anson asked for it. A hold that nobody needs blocks the customer's money.
 Rejected: using refund for both. A refund writes to the ledger, a void must not.
 ADR: none.  Decided by: Anson.
+
+## D-029 (2026-12-25, task M3.1) One jobs table as outbox and scheduler
+ADR: [0002](adr/0002-one-jobs-table.md).  Decided by: the build prompt.
+
+## D-030 (2026-12-25, task M3.2) Each kind of job has its own patience
+ADR: [0003](adr/0003-retry-policy-per-job-type.md).  Decided by: the build prompt; the 20 tries by Claude.
+
+## D-031 (2026-12-25, task M3.5) Refund only when the ledger itself refuses a capture
+ADR: [0004](adr/0004-when-to-run-the-saga.md).  Decided by: the build prompt; the format check by Claude (E47).
+
+## D-032 (2026-12-25, task M3.2) Recovery is a job that is saved before the bank is asked
+Decision: transaction 1 also saves "ask the bank about this in 10 seconds".
+Why: it is there even if we die during the call, it waits longer after each try, and staff can see it.
+Rejected: the timer from M2, which looked at every waiting payment each time.
+ADR: none.  Decided by: Claude.
+
+## D-033 (2026-12-25, task M3.1) All times for jobs come from one Java clock
+Decision: SQL gets `:now` from the app. Tests put a clock there that they can move.
+Why: "off for 5 minutes" and "after 7 days" are tested in seconds, without sleeping.
+Rejected: `now()` in SQL, which no test can move.
+Limit: two copies of the app with clocks that differ by more than a lease could take each other's jobs. The lease
+token still keeps the results right.
+ADR: none.  Decided by: Claude.
+
+## D-034 (2026-12-25, task M3.4) The message for the shop is written when the event happens
+Decision: the finished text is stored in the job. Every retry sends the same bytes and the same event ID.
+Why: a retry one hour later must not say "refunded" in the message about the capture.
+Rejected: building it from the payment when sending.
+ADR: none.  Decided by: Claude.
+
+## D-035 (2026-12-25, task M3.4) The demo shop checks signatures with its own code
+Decision: `demo-shop/DemoShop.java` shares nothing with the service, and a test runs it as its own program.
+Why: if both sides used our `Signature` class, a mistake in it would never show.
+Rejected: a receiver inside the test only.
+ADR: none.  Decided by: Claude.
+
+## D-036 (2026-12-25, task M3.7) An old API key stops at once, an old webhook secret after 24 hours
+Decision: see the title. Both actions are in the audit log.
+Why: a stolen API key can charge customers. A stolen webhook secret can only fake messages to one shop, and
+stopping it at once would make that shop miss real ones.
+Rejected: an overlap for both, or for neither.
+ADR: none.  Decided by: Claude.
+
+## D-037 (2026-12-25, task M3.3) The real ledger is tested in its own Maven profile
+Decision: `mvnw verify -Pe2e` builds the ledger from the repo next to this one. Not in CI.
+Why: CI has no copy of the ledger, and building it takes minutes. CI uses a small stub with the same answers.
+Rejected: cloning the ledger in CI. Possible later. It needs a CI change, which Anson must approve.
+ADR: none.  Decided by: Claude.

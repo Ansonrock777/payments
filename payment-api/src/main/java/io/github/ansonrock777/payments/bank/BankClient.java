@@ -1,19 +1,16 @@
 package io.github.ansonrock777.payments.bank;
 
+import io.github.ansonrock777.payments.common.OutgoingHttp;
 import io.github.ansonrock777.payments.payment.Payment;
 import io.github.ansonrock777.payments.payment.algorithm.BankKey;
 import io.github.ansonrock777.payments.payment.algorithm.BankOperation;
-import java.net.http.HttpClient;
-import java.time.Duration;
 import java.util.Locale;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -35,19 +32,12 @@ public class BankClient {
 
     private final RestClient http;
 
-    BankClient(
-            @Value("${payments.bank.url}") String url,
-            @Value("${payments.bank.connect-timeout}") Duration connectTimeout,
-            @Value("${payments.bank.read-timeout}") Duration readTimeout) {
-        var factory = new JdkClientHttpRequestFactory(
-                HttpClient.newBuilder().connectTimeout(connectTimeout).build());
-        factory.setReadTimeout(readTimeout);
-        this.http = RestClient.builder().baseUrl(url).requestFactory(factory).build();
+    BankClient(OutgoingHttp outgoing, @Value("${payments.bank.url}") String url) {
+        this.http = outgoing.client().baseUrl(url).build();
     }
 
     /** Safe to repeat: the same payment and attempt always send the same bank key. */
     public BankAnswer perform(BankKey key, Payment payment) {
-        refuseInsideTransaction();
         boolean first = key.operation() == BankOperation.AUTHORISE;
         try {
             return read(
@@ -69,7 +59,6 @@ public class BankClient {
     }
 
     public BankAnswer status(BankKey key) {
-        refuseInsideTransaction();
         try {
             return read(
                     key,
@@ -96,12 +85,5 @@ public class BankClient {
     private static BankAnswer unknown(BankKey key, RestClientException e) {
         log.warn("No clear answer from the bank for {}: {}", key, e.getMessage());
         return new BankAnswer.Unknown();
-    }
-
-    /** A slow bank inside a transaction would hold row locks and a database connection. */
-    private static void refuseInsideTransaction() {
-        if (TransactionSynchronizationManager.isActualTransactionActive()) {
-            throw new IllegalStateException("never call the bank inside a database transaction");
-        }
     }
 }

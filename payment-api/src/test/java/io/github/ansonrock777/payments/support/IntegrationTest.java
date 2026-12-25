@@ -23,5 +23,5 @@ import org.springframework.test.context.ActiveProfiles;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Import({PostgresTestDatabase.class, FakeBankServer.class})
+@Import({PostgresTestDatabase.class, FakeBankServer.class, Stubs.class, Stubs.PretendLedger.class})
 public @interface IntegrationTest {}

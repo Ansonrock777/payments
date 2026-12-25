@@ -6,9 +6,7 @@ import io.github.ansonrock777.payments.payment.algorithm.BankOperation;
 import io.github.ansonrock777.payments.payment.algorithm.PaymentState;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.time.Duration;
 import java.time.OffsetDateTime;
-import java.util.List;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -112,19 +110,6 @@ public class PaymentRepository {
                     .update();
         }
         return true;
-    }
-
-    /** Payments that have waited for the bank for at least this long, the longest wait first. */
-    public List<Payment> findWaiting(Duration atLeast) {
-        return jdbc.sql("""
-                        SELECT * FROM payments
-                        WHERE state IN ('AUTHORISING', 'CAPTURING', 'REFUNDING', 'VOIDING')
-                          AND updated_at <= clock_timestamp() - make_interval(secs => :seconds)
-                        ORDER BY updated_at LIMIT 100
-                        """)
-                .param("seconds", atLeast.toMillis() / 1000.0)
-                .query(PaymentRepository::map)
-                .list();
     }
 
     /** Keeps what the bank told us next to the payment. */

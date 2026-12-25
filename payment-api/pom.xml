@@ -94,6 +94,22 @@
         </dependency>
     </dependencies>
 
+    <properties>
+        <!-- Tests with the real ledger need its repo next to this one: mvnw verify -Pe2e -->
+        <skip.tag>e2e</skip.tag>
+        <only.tag></only.tag>
+    </properties>
+
+    <profiles>
+        <profile>
+            <id>e2e</id>
+            <properties>
+                <skip.tag></skip.tag>
+                <only.tag>e2e</only.tag>
+            </properties>
+        </profile>
+    </profiles>
+
     <build>
         <plugins>
             <plugin>
@@ -101,6 +117,8 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
+                    <groups>${only.tag}</groups>
+                    <excludedGroups>${skip.tag}</excludedGroups>
                     <systemPropertyVariables>
                         <fakebank.jar>${project.basedir}/../fake-bank/target/fake-bank-${project.version}.jar</fakebank.jar>
                     </systemPropertyVariables>

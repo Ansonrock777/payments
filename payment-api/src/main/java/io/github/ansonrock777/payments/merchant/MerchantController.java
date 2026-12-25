@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.security.Principal;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -38,5 +39,19 @@ class MerchantController {
     @ResponseStatus(HttpStatus.CREATED)
     NewMerchant create(Principal staff, @Valid @RequestBody CreateMerchant request) {
         return merchants.create(staff.getName(), request.name(), request.webhookUrl(), request.ledgerAccountId());
+    }
+
+    record NewApiKey(String apiKey) {}
+
+    record NewSigningSecret(String signingSecret) {}
+
+    @PostMapping("/admin/merchants/{id}/api-key")
+    NewApiKey replaceApiKey(Principal staff, @PathVariable long id) {
+        return new NewApiKey(merchants.replaceApiKey(staff.getName(), id));
+    }
+
+    @PostMapping("/admin/merchants/{id}/signing-secret")
+    NewSigningSecret replaceSigningSecret(Principal staff, @PathVariable long id) {
+        return new NewSigningSecret(merchants.replaceSigningSecret(staff.getName(), id));
     }
 }

@@ -18,3 +18,12 @@ one through.
 
 - Code: `BankOperation.VOID`, `POST /payments/{id}/cancel`
 - Proved by: `CancelTest`
+
+## Expiry
+
+A hold that nobody captures blocks user 1's money. So every approval saves a job for 7 days later: "if this is
+still only approved, let it go". Mostly it was captured long before, and the job finds nothing to do.
+
+If the shop captures in the very last second, the guarded update decides: charged or let go, never both.
+
+- Code: `ExpireHoldJob`. Proved by: `ExpiryTest`
