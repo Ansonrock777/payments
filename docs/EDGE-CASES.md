@@ -61,7 +61,7 @@ Update this file in the same pull request as the test. **Status** is `todo` or t
 
 | ID | What happens | What would go wrong | What handles it | Task | Origin | Status |
 |---|---|---|---|---|---|---|
-| E32 | Amount is 0, negative, 1.5, "500", or larger than a `long` | Wrong or free payments | Strict JSON, validation, database check | M1.3 | research | todo |
+| E32 | Amount is 0, negative, 1.5, "500", or larger than a `long` | Wrong or free payments | Strict JSON, validation, database check | M1.3 | research | `PaymentApiTest.aBadAmountIsRefused` |
 | E33 | One shop floods the API | Other shops are slowed down | Token bucket per shop (T8) | M5.1 | prompt | todo |
 | E34 | The clock goes backwards, or a bucket sits idle for a year | Negative tokens, or a number overflow | Never less than 0 time passed; cap before multiplying | M5.1 | research | todo |
 | E35 | Two jobs are due at the same instant | Random order | The heap breaks ties by job ID | M6.1 | research | todo |
@@ -74,9 +74,9 @@ Update this file in the same pull request as the test. **Status** is `todo` or t
 
 | ID | What happens | What would go wrong | What handles it | Task | Origin | Status |
 |---|---|---|---|---|---|---|
-| E40 | Shop 1 asks for shop 2's payment | It learns the payment exists | Always 404, never 403 | M1.3 | prompt | todo |
-| E41 | A shop key is used on a staff endpoint | A shop retries jobs or adds merchants | Roles, 403 | M1.1 | prompt | todo |
-| E42 | A real card number is sent as the token | We store card data | Token must match `tok_[a-z_]+` | M1.3 | prompt | todo |
+| E40 | Shop 1 asks for shop 2's payment | It learns the payment exists | Always 404, never 403 | M1.3 | prompt | `PaymentApiTest.shop1CannotTellThatShop2sPaymentExists` |
+| E41 | A shop key is used on a staff endpoint | A shop retries jobs or adds merchants | Roles, 403 | M1.1 | prompt | `LoginTest.aShopCannotUseStaffEndpoints` |
+| E42 | A real card number is sent as the token | We store card data | Token must match `tok_[a-z_]+` | M1.3 | prompt | `PaymentApiTest.anythingThatIsNotATokenIsRefused` |
 
 ## Cancelling, expiry and leaked keys (features added after the research)
 

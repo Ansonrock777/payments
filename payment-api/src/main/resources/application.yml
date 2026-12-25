@@ -45,6 +45,14 @@ server:
     include-message: never
     include-exception: false
 
+# From .env. A missing value stops the start-up, so the service never runs with a guessable default.
+payments:
+  staff:
+    username: ${PAYMENTS_STAFF_USERNAME:staff}
+    password: ${PAYMENTS_STAFF_PASSWORD}
+  # 32 random bytes in base64. Encrypts the webhook signing secrets in the database.
+  secrets-key: ${PAYMENTS_SECRETS_KEY}
+
 management:
   endpoints:
     web:

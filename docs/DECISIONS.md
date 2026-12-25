@@ -107,3 +107,27 @@ the migration hook, the secrets scan and the strict JSON settings.
 Why: they already work and Anson already knows them.
 Rejected: a shared library between the two repos. Two small copies are easier than a third project.
 ADR: none.  Decided by: Claude (build prompt section 9).
+
+## D-017 (2026-12-25, task M1.1) Staff pass the shop's ledger account ID in
+Decision: `POST /admin/merchants` takes `ledgerAccountId`. Staff create that account in the ledger first.
+Why: it is what the build prompt describes (6.8), and adding a shop does not depend on the ledger being up.
+Rejected: creating the ledger account from here. One more call that can half-fail, for a rare action.
+ADR: none.  Decided by: Claude.
+
+## D-018 (2026-12-25, task M1.1) The service does not start without its secrets
+Decision: a missing staff password or secrets key stops the start-up.
+Why: a default password in a public repo is an open door.
+Rejected: a default with a warning in the log. Nobody reads it.
+ADR: none.  Decided by: Claude.
+
+## D-019 (2026-12-25, task M1.2) The app role may update only some columns
+Decision: `GRANT UPDATE` names the columns that may change. Amount, shop and token are not among them.
+Why: a bug in our own code cannot change how much a customer pays.
+Rejected: `GRANT UPDATE ON payments`, which allows everything.
+ADR: none.  Decided by: Claude.
+
+## D-020 (2026-12-25, task M1.3) One payment is at most ₹10 crore
+Decision: `amountPaise` is 1 to 10,000,000,000.
+Why: far above any real order here, and low enough that adding up amounts cannot overflow a `long`.
+Rejected: no limit. The largest `long` plus one more payment would become a negative total.
+ADR: none.  Decided by: Claude.

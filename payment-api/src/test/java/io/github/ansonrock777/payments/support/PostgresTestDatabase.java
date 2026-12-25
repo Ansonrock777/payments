@@ -1,5 +1,7 @@
 package io.github.ansonrock777.payments.support;
 
+import io.github.ansonrock777.payments.merchant.MerchantService;
+import io.github.ansonrock777.payments.payment.PaymentRepository;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -14,6 +16,8 @@ import org.springframework.boot.jdbc.autoconfigure.JdbcConnectionDetails;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.MountableFile;
 
@@ -70,6 +74,12 @@ public class PostgresTestDatabase {
                 return APP_PASSWORD;
             }
         };
+    }
+
+    @Bean
+    PaymentFixtures paymentFixtures(
+            JdbcClient jdbc, TransactionTemplate tx, MerchantService merchants, PaymentRepository payments) {
+        return new PaymentFixtures(jdbc, tx, merchants, payments);
     }
 
     /** A plain JDBC connection as the owner (a superuser): for tests that prove the triggers stop even it. */
