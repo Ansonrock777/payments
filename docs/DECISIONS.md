@@ -230,3 +230,34 @@ Decision: `mvnw verify -Pe2e` builds the ledger from the repo next to this one. 
 Why: CI has no copy of the ledger, and building it takes minutes. CI uses a small stub with the same answers.
 Rejected: cloning the ledger in CI. Possible later. It needs a CI change, which Anson must approve.
 ADR: none.  Decided by: Claude.
+
+## D-038 (2026-12-25, task M4.1) A bank message names the operation, never the new state
+Decision: the message carries the bank key (`pay_x:capture`). `finish` checks that this try is the one we wait for.
+Why: during a refund, "now CAPTURED" would be a legal move and undo the refund (E20).
+Rejected: looking only at the state. We tried it: the old capture message ended the refund.
+ADR: none.  Decided by: the build prompt.
+
+## D-039 (2026-12-25, task M4.1) The event is stored in the same transaction as its effect
+Decision: `bank_events` has the event ID as primary key. The insert and the state change commit together.
+Why: stored first and then a crash would mean the bank's repeat is ignored and the news is lost.
+Rejected: no table at all. The guarded update already makes a repeat harmless, but the prompt asks for stored IDs,
+and they show staff what the bank sent.
+ADR: none.  Decided by: the build prompt; the single transaction by Claude.
+
+## D-040 (2026-12-25, task M4.2) Crashes are tested on the real jar in its own process
+Decision: `CrashPoints` calls `Runtime.halt` at a named moment. It needs the `fault-test` profile and a setting.
+Why: an exception still runs clean-up code. A power cut does not.
+Rejected: throwing an exception in the test; killing the process at a random time only (the long run does that too).
+ADR: none.  Decided by: Claude, after the ledger's example.
+
+## D-041 (2026-12-25, task M4.3) Chaos depends on the seed, the bank key and the number of the call
+Decision: not on one shared random generator.
+Why: threads take turns differently in each run. With a shared generator the same seed would break other calls.
+Limit: payment IDs are random, so two runs with one seed have equal odds, not equal faults per payment.
+ADR: none.  Decided by: Claude.
+
+## D-042 (2026-12-25, task M4.4) Only final answers are cached, after the commit
+Decision: 10,000 answers in memory, found by shop and key. The request hash is still compared.
+Why: "not finished yet" changes, a final answer never does. So nothing ever has to be removed by hand.
+Rejected: caching everything with a time limit; Redis (one more server for something the table already does).
+ADR: none.  Decided by: Claude.

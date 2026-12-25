@@ -48,6 +48,14 @@ public class PaymentRepository {
                 .optional();
     }
 
+    /** For messages from the bank, which knows no shops. */
+    public Optional<Payment> findForBank(String publicId) {
+        return jdbc.sql("SELECT * FROM payments WHERE public_id = :publicId")
+                .param("publicId", publicId)
+                .query(PaymentRepository::map)
+                .optional();
+    }
+
     public Payment get(long id) {
         return jdbc.sql("SELECT * FROM payments WHERE id = :id")
                 .param("id", id)

@@ -1,6 +1,7 @@
 package io.github.ansonrock777.payments.payment;
 
 import io.github.ansonrock777.payments.bank.BankAnswer;
+import io.github.ansonrock777.payments.common.CrashPoints;
 import io.github.ansonrock777.payments.idempotency.IdempotencyKeys;
 import io.github.ansonrock777.payments.payment.algorithm.BankKey;
 import io.github.ansonrock777.payments.payment.algorithm.BankOperation;
@@ -19,12 +20,15 @@ public class PaymentFinisher {
     private final IdempotencyKeys keys;
     private final PaymentJobs jobs;
     private final JsonMapper json;
+    private final CrashPoints crash;
 
-    PaymentFinisher(PaymentRepository payments, IdempotencyKeys keys, PaymentJobs jobs, JsonMapper json) {
+    PaymentFinisher(
+            PaymentRepository payments, IdempotencyKeys keys, PaymentJobs jobs, JsonMapper json, CrashPoints crash) {
         this.payments = payments;
         this.keys = keys;
         this.jobs = jobs;
         this.json = json;
+        this.crash = crash;
     }
 
     /**
@@ -48,6 +52,7 @@ public class PaymentFinisher {
         Payment after = payments.get(paymentId);
         keys.complete(paymentId, operation, key.attempt(), json.writeValueAsString(PaymentView.of(after)));
         jobs.afterFinish(after, operation, answer.approved());
+        crash.reached("before-second-commit", operation);
         return true;
     }
 }

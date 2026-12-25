@@ -54,6 +54,8 @@ payments:
   secrets-key: ${PAYMENTS_SECRETS_KEY}
   bank:
     url: ${PAYMENTS_BANK_URL:http://localhost:8091}
+    # The bank signs its messages with this. At least 32 characters.
+    callback-secret: ${PAYMENTS_BANK_CALLBACK_SECRET}
   # Project A. It has no login for other services yet, so we use its staff user.
   ledger:
     url: ${PAYMENTS_LEDGER_URL:http://localhost:8080}
@@ -68,6 +70,9 @@ payments:
     workers: 4
     # A job belongs to one worker for this long. Must be longer than two slow HTTP calls.
     lease: 60s
+  idempotency:
+    # Final answers kept in memory, so a repeat needs no database. Under 1 KB each.
+    cache-size: 10000
   recovery:
     # Longer than connect-timeout plus read-timeout, so we do not ask about calls that are still running.
     check-after: 10s

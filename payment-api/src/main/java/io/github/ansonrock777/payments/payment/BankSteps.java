@@ -2,6 +2,7 @@ package io.github.ansonrock777.payments.payment;
 
 import io.github.ansonrock777.payments.bank.BankAnswer;
 import io.github.ansonrock777.payments.bank.BankClient;
+import io.github.ansonrock777.payments.common.CrashPoints;
 import io.github.ansonrock777.payments.job.JobHandler.Done;
 import io.github.ansonrock777.payments.job.JobHandler.Outcome;
 import io.github.ansonrock777.payments.job.JobHandler.Retry;
@@ -18,18 +19,21 @@ public class BankSteps {
     private final PaymentFinisher finisher;
     private final BankClient bank;
     private final TransactionTemplate tx;
+    private final CrashPoints crash;
 
     BankSteps(
             PaymentRepository payments,
             PaymentJobs jobs,
             PaymentFinisher finisher,
             BankClient bank,
-            TransactionTemplate tx) {
+            TransactionTemplate tx,
+            CrashPoints crash) {
         this.payments = payments;
         this.jobs = jobs;
         this.finisher = finisher;
         this.bank = bank;
         this.tx = tx;
+        this.crash = crash;
     }
 
     /** Inside the caller's transaction. False if the payment is not in the right state. */
@@ -44,7 +48,10 @@ public class BankSteps {
     /** Outside any transaction. A timeout is not a failure, so then nothing is written down. */
     void askBank(Payment payment, BankOperation operation, Cause cause) {
         var key = payment.bankKey(operation);
-        if (bank.perform(key, payment) instanceof BankAnswer.Known known) {
+        crash.reached("before-bank", operation);
+        BankAnswer answer = bank.perform(key, payment);
+        crash.reached("after-bank", operation);
+        if (answer instanceof BankAnswer.Known known) {
             finisher.finish(payment.id(), key, known, cause);
         }
     }

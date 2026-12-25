@@ -30,10 +30,14 @@ class BankController {
 
     private final Bank bank;
     private final Faults faults;
+    private final Chaos chaos;
+    private final Callbacks callbacks;
 
-    BankController(Bank bank, Faults faults) {
+    BankController(Bank bank, Faults faults, Chaos chaos, Callbacks callbacks) {
         this.bank = bank;
         this.faults = faults;
+        this.chaos = chaos;
+        this.callbacks = callbacks;
     }
 
     /** {@code operation} is authorise, capture, refund or void. */
@@ -52,6 +56,9 @@ class BankController {
                 new Request(body.paymentReference(), body.amountPaise(), body.customerToken(), body.bankPaymentId());
         Fault fault = faults.next(bankKey, op == Operation.AUTHORISE ? body.customerToken() : null);
 
+        if (fault == null) {
+            fault = chaos.fault(bankKey);
+        }
         if (fault == Fault.TIMEOUT) {
             faults.hang();
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
@@ -61,7 +68,11 @@ class BankController {
         }
         boolean refuse =
                 fault == Fault.REFUSE || (op == Operation.AUTHORISE && "tok_declined".equals(body.customerToken()));
+        boolean isNew = bank.find(bankKey).isEmpty();
         Result result = bank.perform(op, bankKey, request, refuse);
+        if (isNew) {
+            callbacks.send(result, chaos.callbackDelays(bankKey));
+        }
         switch (fault) {
             case DO_THEN_TIMEOUT -> {
                 faults.hang();

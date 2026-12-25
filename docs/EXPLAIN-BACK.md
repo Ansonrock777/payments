@@ -101,3 +101,26 @@ Each concept has four kinds of question: **Predict**, **Explain**, **Change** an
 10. **Break:** in `PaymentJobs.afterFinish` always add the ledger refund. When is that wrong?
    <details><summary>Answer</summary>After a saga. The ledger never got the money in, so taking it out is refused and
    the job is dead for no reason.</details>
+
+## M4 Bank messages, crashes and the cache
+
+1. **Predict:** the bank's message arrives before the answer to our own call. How many history rows say `CAPTURED`?
+   <details><summary>Answer</summary>One, with the cause `CALLBACK`. The answer to our call comes second and changes nothing.</details>
+2. **Predict:** the refund is on its way, and an old "capture approved" arrives. What is the state after it?
+   <details><summary>Answer</summary>Still `REFUNDING`. The message is about `pay_x:capture`, and we wait for `pay_x:refund:1`.</details>
+3. **Predict:** a cache with room for 2. Put A, put B, get A, put C. What is left?
+   <details><summary>Answer</summary>A and C. Reading A made B the oldest.</details>
+4. **Explain:** why is the signature checked before the JSON is read?
+   <details><summary>Answer</summary>Until then the text could be from anybody. Also, the signature is about the exact
+   bytes, and reading and writing JSON again can change them.</details>
+5. **Explain:** why does the crash test kill a real process instead of throwing an exception?
+   <details><summary>Answer</summary>After an exception, clean-up code still runs. After a power cut nothing does.</details>
+6. **Explain:** why is an answer put in the cache only after the commit?
+   <details><summary>Answer</summary>If the commit fails, the shop would get an answer about something that never happened.</details>
+7. **Change:** add a crash point after the refund's first commit. Which line do you add to `CrashIT`?
+   <details><summary>Answer</summary>`"before-bank:REFUND"`, and the test must then also call refund.</details>
+8. **Break:** in `Signature.isGenuine` remove the time check. Is a stolen message now dangerous?
+   <details><summary>Answer</summary>It can be sent again years later. Here the guards still make it harmless, but we
+   should not need the last lock on the door.</details>
+9. **Break:** in `BankClient` treat a timeout as a refusal and run `LongRunIT`. What do you see?
+   <details><summary>Answer</summary>Payments that are `FAILED` although the bank has charged.</details>

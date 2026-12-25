@@ -125,6 +125,28 @@
                 </configuration>
             </plugin>
             <plugin>
+                <!-- *IT tests run after `package`, against the real jar (T4 and the long run). -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <configuration>
+                    <argLine>-Duser.timezone=UTC "-Djdk.net.unixdomain.tmpdir=${project.build.directory}"</argLine>
+                    <groups>${only.tag}</groups>
+                    <excludedGroups>${skip.tag}</excludedGroups>
+                    <systemPropertyVariables>
+                        <payment.jar>${project.build.directory}/${project.build.finalName}.jar</payment.jar>
+                        <fakebank.jar>${project.basedir}/../fake-bank/target/fake-bank-${project.version}.jar</fakebank.jar>
+                    </systemPropertyVariables>
+                </configuration>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>integration-test</goal>
+                            <goal>verify</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>

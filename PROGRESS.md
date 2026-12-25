@@ -2,6 +2,22 @@
 
 Newest first. One entry per session or milestone.
 
+## 2026-12-25 · Tasks M4.1 to M4.4 Bank messages, crashes, cache · done
+Done: signed messages from the bank, crash points, the real jar killed at 9 moments, a long run with random
+faults, a cache for final answers.
+Checks: spotless ok; mvnw verify ok (159 tests, 0 failures; 10 of them with the real jar in its own process).
+The long run passed with 5 different seeds.
+Proved by breaking it (8 changes, each made a test fail, all put back). The clearest ones:
+- Bank message matched on the state: "expected: REFUNDING but was: REFUNDED".
+- Old messages accepted: "expected: 401 but was: 204".
+- No check job saved: 4 of 9 crash tests never get a final answer (409 for ever).
+- A timeout treated as a refusal: the long run finds a payment that is FAILED but was charged.
+Decisions: D-038 to D-042.
+Learning: LRU cache = explained. New notes: bank callbacks, crash testing.
+Half-done: nothing.
+Next: M5.1.
+Open questions for Anson: .env now also needs PAYMENTS_BANK_CALLBACK_SECRET (see .env.example).
+
 ## 2026-12-25 · Tasks M3.1 to M3.7 Jobs, ledger and webhooks · done
 Done: jobs table with leases and dependencies, waits that grow, dead jobs with staff retry, ledger entries,
 signed webhooks, demo shop, saga, expiry after 7 days, new API keys and webhook secrets.
