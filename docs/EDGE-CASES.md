@@ -16,7 +16,7 @@ Update this file in the same pull request as the test. **Status** is `todo` or t
 | E04 | The bank sends "200 OK", then the body is cut off | Same as E03 | An unreadable reply means "unknown", never "failed" | M2.4 | research | `BankTroubleTest.T3_chargedButNoAnswerEndsCapturedAndChargedOnce` |
 | E05 | The app dies between any two steps | Stuck payment, or a second charge | Two transactions, recovery, fixed bank key (T4) | M4.2 | prompt | todo |
 | E06 | Recovery finds a payment while the first request is still waiting: slow, not dead | Two workers both finish it | One `finishCapture`; the bank's own idempotency key | M2.4 | research, [Brandur](https://brandur.org/idempotency-keys) | `BankTroubleTest.recoveryMayOvertakeARequestThatIsStillWaiting` |
-| E07 | Two recovery workers pick the same payment | Work done twice | `SKIP LOCKED`, lease token, guarded `UPDATE` | M3.1 | research | todo |
+| E07 | Two recovery workers pick the same payment | Work done twice | `SKIP LOCKED`, lease token, guarded `UPDATE` | M3.1 | research | `JobWorkerTest.manyWorkersWantOneJobAndOneGetsIt` |
 | E08 | A capture and a refund arrive together | Refund of money never taken | State machine: only one move is legal from each state | M2.4 | research, [Postgres](https://www.postgresql.org/docs/current/transaction-iso.html) | `ChargeOnceTest.aCaptureAndARefundAtOnceNeverRefundMoneyThatWasNotTaken` |
 | E09 | The bank says it never saw our key | We mark a payment failed that could still work | "Unknown" means send again with the same key | M2.4 | prompt | `BankTroubleTest.aRequestTheBankNeverSawIsSentAgain` |
 | E10 | A second refund try reuses the refused key | The bank replays the refusal for ever | New key per attempt: `refund:<attempt>` | M2.4 | prompt | `BankTroubleTest.aRefusedTryCanBeTriedAgain` |
@@ -46,15 +46,16 @@ Update this file in the same pull request as the test. **Status** is `todo` or t
 
 | ID | What happens | What would go wrong | What handles it | Task | Origin | Status |
 |---|---|---|---|---|---|---|
-| E22 | An old worker wakes up after its job was given away | It overwrites the new worker's result | Finish only with the matching `lease_token` | M3.1 | prompt | todo |
-| E23 | The lease is shorter than the HTTP timeout | Every slow call is done twice | Start-up check: lease must be longer than the timeout | M3.1 | research | todo |
-| E24 | One job always throws an error | It blocks every job behind it | Each job fails alone; waits grow, then it is dead | M3.2 | research | todo |
-| E25 | Everything fails at once, then retries at once | The bank is knocked over again | Backoff with jitter | M3.2 | research | todo |
-| E26 | The ledger is off for 5 minutes | Entries lost or doubled | Ledger jobs never give up; ledger key (T6) | M3.3 | prompt | todo |
-| E27 | The refund's ledger job overtakes the capture's | Refused: not enough money | Job dependency | M3.3 | prompt | todo |
-| E28 | The ledger answers 401 or 403 | Customers refunded because of our typo | Keep the job, log an error, never refund | M3.3 | prompt | todo |
-| E29 | The shop's server is off | The shop never hears | Growing gaps, dead after 8, staff retry (T7) | M3.4 | prompt | todo |
-| E30 | The shop's webhook address redirects to a private address | Our server calls our own network (SSRF) | Only staff set the address; redirects are never followed | M3.4 | research, [OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Webhook_Security_Cheat_Sheet.html) | todo |
+| E22 | An old worker wakes up after its job was given away | It overwrites the new worker's result | Finish only with the matching `lease_token` | M3.1 | prompt | `JobWorkerTest.aWorkerThatLostItsLeaseCannotChangeTheResult` |
+| E23 | The lease is shorter than the HTTP timeout | Every slow call is done twice | Start-up check: lease must be longer than the timeout | M3.1 | research | `JobWorkerTest.aLeaseShorterThanTwoSlowCallsStopsTheStart` |
+| E24 | One job always throws an error | It blocks every job behind it | Each job fails alone; waits grow, then it is dead | M3.2 | research | `JobWorkerTest.aJobThatAlwaysFailsDoesNotStopTheOthers` |
+| E25 | Everything fails at once, then retries at once | The bank is knocked over again | Backoff with jitter | M3.2 | research | `BackoffTest.jobsThatFailTogetherComeBackSpreadOut` |
+| E26 | The ledger is off for 5 minutes | Entries lost or doubled | Ledger jobs never give up; ledger key (T6) | M3.3 | prompt | `LedgerJobsTest.T6_ledgerOffForFiveMinutesThenItCatchesUp`, `RealLedgerTest.T6_ledgerFrozenForFiveMinutesThenItCatchesUp` |
+| E27 | The refund's ledger job overtakes the capture's | Refused: not enough money | Job dependency | M3.3 | prompt | `LedgerJobsTest.theRefundWaitsUntilTheCaptureIsWritten` |
+| E28 | The ledger answers 401 or 403 | Customers refunded because of our typo | Keep the job, log an error, never refund | M3.3 | prompt | `LedgerJobsTest.aProblemThatIsNotARefusalKeepsTheJobAndTheMoney` |
+| E29 | The shop's server is off | The shop never hears | Growing gaps, dead after 8, staff retry (T7) | M3.4 | prompt | `WebhookTest.T7_shopServerOffThenDeadThenStaffRetryDeliversIt` |
+| E30 | The shop's webhook address redirects to a private address | Our server calls our own network (SSRF) | Only staff set the address; redirects are never followed | M3.4 | research, [OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Webhook_Security_Cheat_Sheet.html) | `WebhookTest.aRedirectIsNotFollowed` |
+| E47 | Our setting for the ledger's address is wrong, and some other server answers 404 | It looks like "account does not exist", and every customer is refunded | Only an answer in the ledger's own error format counts as a refusal | M3.3 | our own reasoning | `LedgerJobsTest.aProblemThatIsNotARefusalKeepsTheJobAndTheMoney` |
 | E31 | The bank is slow and every request waits | No database connection is left for anyone | No transaction is open during a bank call | M2.3 | research, [Brandur](https://brandur.org/idempotency-keys) | `ChargeOnceTest.aSlowBankDoesNotUseUpTheDatabaseConnections` |
 
 ## Money, limits and time
@@ -83,6 +84,6 @@ Update this file in the same pull request as the test. **Status** is `todo` or t
 | ID | What happens | What would go wrong | What handles it | Task | Origin | Status |
 |---|---|---|---|---|---|---|
 | E43 | A cancel and a capture arrive together | Money taken for a cancelled order | Both start from AUTHORISED; the guarded `UPDATE` lets one win | M2.5 | research | `CancelTest.aCancelAndACaptureAtOnceNeverBothHappen` |
-| E44 | The 7 day limit passes just as the shop captures | The hold is released while we charge | Same guard; the loser does nothing | M3.6 | research, [Stripe](https://docs.stripe.com/payments/place-a-hold-on-a-payment-method) | todo |
-| E45 | A leaked API key is used after it was replaced | Someone else can charge customers | Only the current key's hash is accepted | M3.7 | research | todo |
-| E46 | A webhook is sent while its secret is being changed | The shop rejects a real message | Signed with the old and new secret during the overlap | M3.7 | research, [Standard Webhooks](https://github.com/standard-webhooks/standard-webhooks/blob/main/spec/standard-webhooks.md) | todo |
+| E44 | The 7 day limit passes just as the shop captures | The hold is released while we charge | Same guard; the loser does nothing | M3.6 | research, [Stripe](https://docs.stripe.com/payments/place-a-hold-on-a-payment-method) | `ExpiryTest.theLastMomentCaptureAndTheExpiryNeverBothHappen` |
+| E45 | A leaked API key is used after it was replaced | Someone else can charge customers | Only the current key's hash is accepted | M3.7 | research | `WebhookTest.aReplacedApiKeyStopsWorkingAtOnce` |
+| E46 | A webhook is sent while its secret is being changed | The shop rejects a real message | Signed with the old and new secret during the overlap | M3.7 | research, [Standard Webhooks](https://github.com/standard-webhooks/standard-webhooks/blob/main/spec/standard-webhooks.md) | `WebhookTest.whileASecretIsBeingReplacedBothSecretsSign` |

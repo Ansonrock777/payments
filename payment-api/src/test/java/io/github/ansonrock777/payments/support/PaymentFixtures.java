@@ -45,7 +45,15 @@ public class PaymentFixtures {
     }
 
     public Shop newShop() {
-        var shop = merchants.create(STAFF, "Test shop", null, 1);
+        return newShop(null);
+    }
+
+    public Shop newShop(String webhookUrl) {
+        return newShop(webhookUrl, 7);
+    }
+
+    public Shop newShop(String webhookUrl, long ledgerAccountId) {
+        var shop = merchants.create(STAFF, "Test shop", webhookUrl, ledgerAccountId);
         return new Shop(shop.id(), shop.apiKey(), shop.signingSecret());
     }
 

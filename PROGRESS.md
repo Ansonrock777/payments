@@ -2,6 +2,21 @@
 
 Newest first. One entry per session or milestone.
 
+## 2026-12-25 · Tasks M3.1 to M3.7 Jobs, ledger and webhooks · done
+Done: jobs table with leases and dependencies, waits that grow, dead jobs with staff retry, ledger entries,
+signed webhooks, demo shop, saga, expiry after 7 days, new API keys and webhook secrets.
+Checks: spotless ok; mvnw verify ok (138 tests, 0 failures); mvnw verify -Pe2e ok (4 tests with the real ledger).
+Proved by breaking it (11 changes, each made a test fail, all put back). The clearest ones:
+- Claiming without checking that the job is free: "Expected size: 1 but was: 8" workers got one job.
+- Ledger jobs with 8 tries: T6 says "expected: READY but was: DEAD".
+- 401 treated as a refusal: "expected: READY but was: CANCELLED", and the customer was refunded.
+- Redirects followed: our server really called /redirected.
+Decisions: D-029 to D-037, ADR-0002 to ADR-0004. New edge case E47 (wrong ledger address).
+Learning: outbox, leases, backoff, at-least-once, signed webhooks, saga, expiry, rotation = explained.
+Half-done: the worker asks the table every second until the scheduler of M6.2.
+Next: M4.1.
+Open questions for Anson: .env now also needs PAYMENTS_LEDGER_PASSWORD (see .env.example).
+
 ## 2026-12-25 · Tasks M2.1 to M2.5 Bank and idempotency · done
 Done: fake bank with chosen faults, idempotency keys, create/capture/refund/cancel in two transactions,
 one `finish` for every way to learn a result, recovery on a simple timer.

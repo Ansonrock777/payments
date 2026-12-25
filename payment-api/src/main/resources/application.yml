@@ -54,12 +54,29 @@ payments:
   secrets-key: ${PAYMENTS_SECRETS_KEY}
   bank:
     url: ${PAYMENTS_BANK_URL:http://localhost:8091}
+  # Project A. It has no login for other services yet, so we use its staff user.
+  ledger:
+    url: ${PAYMENTS_LEDGER_URL:http://localhost:8080}
+    username: ${PAYMENTS_LEDGER_USERNAME:staff}
+    password: ${PAYMENTS_LEDGER_PASSWORD}
+  # For every call we make: bank, ledger and shops.
+  http:
     connect-timeout: 2s
     read-timeout: 5s
+  jobs:
+    poll-every: 1s
+    workers: 4
+    # A job belongs to one worker for this long. Must be longer than two slow HTTP calls.
+    lease: 60s
   recovery:
-    every: 5s
     # Longer than connect-timeout plus read-timeout, so we do not ask about calls that are still running.
-    stuck-after: 10s
+    check-after: 10s
+  expiry:
+    # Card holds last about 7 days.
+    hold-for: 7d
+  webhook:
+    # How long a replaced signing secret is still used next to the new one.
+    old-secret-for: 24h
 
 management:
   endpoints:

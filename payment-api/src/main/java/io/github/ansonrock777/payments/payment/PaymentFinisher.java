@@ -17,11 +17,13 @@ public class PaymentFinisher {
 
     private final PaymentRepository payments;
     private final IdempotencyKeys keys;
+    private final PaymentJobs jobs;
     private final JsonMapper json;
 
-    PaymentFinisher(PaymentRepository payments, IdempotencyKeys keys, JsonMapper json) {
+    PaymentFinisher(PaymentRepository payments, IdempotencyKeys keys, PaymentJobs jobs, JsonMapper json) {
         this.payments = payments;
         this.keys = keys;
+        this.jobs = jobs;
         this.json = json;
     }
 
@@ -43,8 +45,9 @@ public class PaymentFinisher {
         }
         payments.saveAnswer(paymentId, operation, answer);
         // Without this, a payment that recovery finished would leave its key "in progress" for ever.
-        String body = json.writeValueAsString(PaymentView.of(payments.get(paymentId)));
-        keys.complete(paymentId, operation, key.attempt(), body);
+        Payment after = payments.get(paymentId);
+        keys.complete(paymentId, operation, key.attempt(), json.writeValueAsString(PaymentView.of(after)));
+        jobs.afterFinish(after, operation, answer.approved());
         return true;
     }
 }

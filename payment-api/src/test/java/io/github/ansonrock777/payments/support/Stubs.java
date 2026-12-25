@@ -1,0 +1,184 @@
+package io.github.ansonrock777.payments.support;
+
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
+import io.github.ansonrock777.payments.job.JobRepository;
+import io.github.ansonrock777.payments.job.JobWorker;
+import java.io.IOException;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.Executors;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.context.DynamicPropertyRegistrar;
+
+/** A small pretend ledger, a pretend shop server, a clock and a way to run jobs by hand. */
+@TestConfiguration(proxyBeanMethods = false)
+public class Stubs {
+
+    @Bean
+    @Primary
+    TestClock testClock() {
+        return new TestClock();
+    }
+
+    @Bean(destroyMethod = "stop")
+    ShopServer shopServer() throws IOException {
+        return new ShopServer();
+    }
+
+    /** Left out when a test uses the real ledger. */
+    @TestConfiguration(proxyBeanMethods = false)
+    public static class PretendLedger {
+
+        @Bean(destroyMethod = "stop")
+        Ledger ledger() throws IOException {
+            return new Ledger();
+        }
+
+        @Bean
+        DynamicPropertyRegistrar ledgerAddress(Ledger ledger) {
+            return registry -> registry.add("payments.ledger.url", ledger::url);
+        }
+    }
+
+    @Bean
+    JobDriver jobDriver(JobRepository jobs, JobWorker worker, TestClock clock, JdbcClient jdbc) {
+        return new JobDriver(jobs, worker, clock, jdbc);
+    }
+
+    public record Request(String path, String signature, String authorization, String key, byte[] body) {
+
+        public String text() {
+            return new String(body, StandardCharsets.UTF_8);
+        }
+    }
+
+    abstract static class Server {
+
+        private final HttpServer server;
+
+        Server() throws IOException {
+            server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+            server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
+            server.createContext("/", exchange -> {
+                var h = exchange.getRequestHeaders();
+                handle(
+                        exchange,
+                        new Request(
+                                exchange.getRequestURI().getPath(),
+                                h.getFirst("Payments-Signature"),
+                                h.getFirst("Authorization"),
+                                h.getFirst("Idempotency-Key"),
+                                exchange.getRequestBody().readAllBytes()));
+            });
+            server.start();
+        }
+
+        abstract void handle(HttpExchange exchange, Request request) throws IOException;
+
+        public String url() {
+            return "http://localhost:" + server.getAddress().getPort();
+        }
+
+        void stop() {
+            server.stop(0);
+        }
+
+        static void reply(HttpExchange exchange, int status, String type, String body) throws IOException {
+            byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type", type);
+            exchange.sendResponseHeaders(status, bytes.length == 0 ? -1 : bytes.length);
+            exchange.getResponseBody().write(bytes);
+            exchange.close();
+        }
+    }
+
+    /** Remembers entries by key like the real one. {@link #next} makes it misbehave until {@link #heal}. */
+    public static class Ledger extends Server {
+
+        private final Map<String, String> entries = new LinkedHashMap<>();
+        private volatile Integer status;
+        private volatile String type;
+        private volatile String retryAfter;
+
+        Ledger() throws IOException {}
+
+        /** 0 means: no answer at all, as if it were switched off. */
+        public void next(int badStatus) {
+            next(badStatus, "application/problem+json", null);
+        }
+
+        public void next(int badStatus, String contentType, String retryAfterHeader) {
+            type = contentType;
+            retryAfter = retryAfterHeader;
+            status = badStatus;
+        }
+
+        public void heal() {
+            status = null;
+        }
+
+        /** Every entry of this payment, for example "/deposits". */
+        public synchronized List<String> entries(String paymentId) {
+            return entries.entrySet().stream()
+                    .filter(e -> e.getKey().startsWith(paymentId + ":"))
+                    .map(Map.Entry::getValue)
+                    .toList();
+        }
+
+        @Override
+        void handle(HttpExchange exchange, Request request) throws IOException {
+            Integer bad = status;
+            if (bad != null) {
+                if (bad == 0) {
+                    exchange.close();
+                    return;
+                }
+                if (retryAfter != null) {
+                    exchange.getResponseHeaders().set("Retry-After", retryAfter);
+                }
+                reply(exchange, bad, type, "{\"title\":\"No\",\"detail\":\"Account 7 does not exist.\"}");
+                return;
+            }
+            boolean isNew;
+            synchronized (this) {
+                isNew = entries.putIfAbsent(request.key(), request.path()) == null;
+            }
+            reply(exchange, isNew ? 201 : 200, "application/json", "{}");
+        }
+    }
+
+    /** Receives webhooks at /&lt;any name&gt; and answers what the test wants. */
+    public static class ShopServer extends Server {
+
+        private final List<Request> received = new CopyOnWriteArrayList<>();
+        private volatile int status = 200;
+
+        ShopServer() throws IOException {}
+
+        public void answer(int newStatus) {
+            status = newStatus;
+        }
+
+        public List<Request> received(String path) {
+            return received.stream().filter(r -> r.path().equals(path)).toList();
+        }
+
+        @Override
+        void handle(HttpExchange exchange, Request request) throws IOException {
+            received.add(request);
+            if (status / 100 == 3) {
+                exchange.getResponseHeaders().set("Location", url() + "/redirected");
+            }
+            reply(exchange, status, "text/plain", "");
+        }
+    }
+}

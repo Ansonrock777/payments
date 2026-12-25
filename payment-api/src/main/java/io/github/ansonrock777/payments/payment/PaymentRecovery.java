@@ -2,47 +2,38 @@ package io.github.ansonrock777.payments.payment;
 
 import io.github.ansonrock777.payments.bank.BankAnswer;
 import io.github.ansonrock777.payments.bank.BankClient;
+import io.github.ansonrock777.payments.job.Job;
+import io.github.ansonrock777.payments.job.JobHandler;
+import io.github.ansonrock777.payments.job.JobType;
 import io.github.ansonrock777.payments.payment.algorithm.BankKey;
 import io.github.ansonrock777.payments.payment.algorithm.BankOperation;
-import java.time.Duration;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-/** Finds payments that never heard back from the bank, and asks. */
+/**
+ * Asks the bank about a payment that never heard back. The job is saved before every bank call, so it is
+ * there even if the app dies during the call. Mostly the answer came in time and there is nothing to do.
+ */
 @Component
-public class PaymentRecovery {
-
-    private static final Logger log = LoggerFactory.getLogger(PaymentRecovery.class);
+public class PaymentRecovery implements JobHandler {
 
     private final PaymentRepository payments;
     private final PaymentFinisher finisher;
     private final BankClient bank;
-    private final Duration stuckAfter;
 
-    PaymentRecovery(
-            PaymentRepository payments,
-            PaymentFinisher finisher,
-            BankClient bank,
-            @Value("${payments.recovery.stuck-after}") Duration stuckAfter) {
+    PaymentRecovery(PaymentRepository payments, PaymentFinisher finisher, BankClient bank) {
         this.payments = payments;
         this.finisher = finisher;
         this.bank = bank;
-        this.stuckAfter = stuckAfter;
     }
 
-    // shortcut: a plain timer that asks about every waiting payment each time; becomes a job in M3.2
-    @Scheduled(initialDelayString = "${payments.recovery.every}", fixedDelayString = "${payments.recovery.every}")
-    public void recoverStuck() {
-        for (Payment payment : payments.findWaiting(stuckAfter)) {
-            try {
-                recover(payment.id());
-            } catch (RuntimeException e) {
-                log.error("Could not recover payment {}", payment.publicId(), e); // the others still get their turn
-            }
-        }
+    @Override
+    public JobType type() {
+        return JobType.CHECK_BANK;
+    }
+
+    @Override
+    public Outcome run(Job job) {
+        return recover(job.paymentId()) ? new Done() : new Retry("The bank gave no clear answer.");
     }
 
     /** @return true if the payment is not waiting any more */

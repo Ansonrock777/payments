@@ -5,10 +5,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.github.ansonrock777.payments.support.FakeBankServer;
 import io.github.ansonrock777.payments.support.FakeBankServer.Counts;
 import io.github.ansonrock777.payments.support.IntegrationTest;
+import io.github.ansonrock777.payments.support.JobDriver;
 import io.github.ansonrock777.payments.support.PaymentFixtures;
 import io.github.ansonrock777.payments.support.PaymentFixtures.Shop;
 import io.github.ansonrock777.payments.support.ShopClient;
 import io.github.ansonrock777.payments.support.ShopClient.Answer;
+import io.github.ansonrock777.payments.support.TestClock;
 import java.time.Duration;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -188,13 +190,16 @@ class BankTroubleTest {
         assertThat(api.read(shop, id).state()).isEqualTo("REFUNDING");
     }
 
+    /** The job is saved before the bank is asked, so it is there even if we die during the call. */
     @Test
-    void theTimerOnlyPicksPaymentsThatHaveWaitedLongEnough() {
+    void recoveryAsksOnlyWhenThePaymentHasWaitedLongEnough(@Autowired JobDriver driver, @Autowired TestClock clock) {
         String id = api.authorised(shop);
         bank.plan(id + ":capture", "ERROR");
         api.act(shop, id, "capture", "k");
-        long internal = internalId(id);
-        assertThat(payments.findWaiting(Duration.ofMinutes(5))).noneMatch(p -> p.id() == internal);
-        assertThat(payments.findWaiting(Duration.ZERO)).anyMatch(p -> p.id() == internal);
+        driver.runDue(id);
+        assertThat(api.read(shop, id).state()).isEqualTo("CAPTURING");
+        clock.advance(Duration.ofSeconds(11));
+        driver.runDue(id);
+        assertThat(api.read(shop, id).state()).isEqualTo("CAPTURED");
     }
 }

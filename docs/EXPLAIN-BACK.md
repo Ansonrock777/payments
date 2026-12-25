@@ -72,3 +72,32 @@ Each concept has four kinds of question: **Predict**, **Explain**, **Change** an
 10. **Break:** remove the attempt check in `PaymentFinisher`. Which test fails, and what would go wrong?
    <details><summary>Answer</summary>`lateNewsAboutAnOldTryIsIgnored`. The refusal of try 1 would end try 2, while
    the bank is paying the money back.</details>
+
+## M3 Jobs, ledger and webhooks
+
+1. **Predict:** we die after the ledger wrote the entry, but before the job is marked done. What happens?
+   <details><summary>Answer</summary>The lease runs out and the job runs again. The ledger knows the key and answers
+   200 without writing a second entry.</details>
+2. **Predict:** user 1's payment is captured and refunded while the ledger is off. The ledger comes back. In
+   which order are the entries written?
+   <details><summary>Answer</summary>The deposit, then the withdrawal. The refund's job depends on the capture's job.</details>
+3. **Predict:** the ledger answers 401 for an hour. How many customers are refunded?
+   <details><summary>Answer</summary>None. 401 is our own mistake. The jobs wait and try again.</details>
+4. **Explain:** why is the job saved in the same transaction as `CAPTURED`?
+   <details><summary>Answer</summary>If we die between two transactions, the payment is captured and the ledger
+   never hears of it.</details>
+5. **Explain:** what is the lease token for, if the lease already has an end time?
+   <details><summary>Answer</summary>The end time lets somebody else take the job. The token stops the first
+   worker from writing its late result over the second one's.</details>
+6. **Explain:** why does the time belong inside the signature?
+   <details><summary>Answer</summary>Otherwise user 2 could record a real message, put a new time on it and send it again.</details>
+7. **Explain:** why is `Backoff` O(log cap) and not O(failures)?
+   <details><summary>Answer</summary>The loop doubles and stops at the cap. From 1 to 60 that is 6 steps, no matter
+   if there were 7 failures or 7,000.</details>
+8. **Change:** give webhooks 10 tries. Which line, and which test must you then change on purpose?
+   <details><summary>Answer</summary>`WEBHOOK(8, ...)` in `JobType`, and the count in T7.</details>
+9. **Break:** in `JobRepository.finish` remove `AND lease_token = :token`. What goes wrong, in words?
+   <details><summary>Answer</summary>A worker that slept through its lease wakes up and marks a finished job as dead.</details>
+10. **Break:** in `PaymentJobs.afterFinish` always add the ledger refund. When is that wrong?
+   <details><summary>Answer</summary>After a saga. The ledger never got the money in, so taking it out is refused and
+   the job is dead for no reason.</details>

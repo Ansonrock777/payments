@@ -1,12 +1,9 @@
 package io.github.ansonrock777.payments.payment;
 
-import io.github.ansonrock777.payments.bank.BankAnswer;
-import io.github.ansonrock777.payments.bank.BankClient;
 import io.github.ansonrock777.payments.common.ApiProblem;
 import io.github.ansonrock777.payments.common.Crypto;
 import io.github.ansonrock777.payments.idempotency.IdempotencyKeys;
 import io.github.ansonrock777.payments.idempotency.IdempotencyKeys.Seen;
-import io.github.ansonrock777.payments.payment.algorithm.BankKey;
 import io.github.ansonrock777.payments.payment.algorithm.BankOperation;
 import java.util.function.Supplier;
 import org.springframework.stereotype.Service;
@@ -30,23 +27,20 @@ public class PaymentService {
     private record Started(Payment payment, Reply replay) {}
 
     private final PaymentRepository payments;
-    private final PaymentFinisher finisher;
+    private final BankSteps steps;
     private final IdempotencyKeys keys;
-    private final BankClient bank;
     private final TransactionTemplate tx;
     private final JsonMapper json;
 
     PaymentService(
             PaymentRepository payments,
-            PaymentFinisher finisher,
+            BankSteps steps,
             IdempotencyKeys keys,
-            BankClient bank,
             TransactionTemplate tx,
             JsonMapper json) {
         this.payments = payments;
-        this.finisher = finisher;
+        this.steps = steps;
         this.keys = keys;
-        this.bank = bank;
         this.tx = tx;
         this.json = json;
     }
@@ -56,7 +50,7 @@ public class PaymentService {
         String hash = hash(BankOperation.AUTHORISE, amountPaise + "|" + customerToken + "|" + reference);
         return carryOut(merchantId, key, BankOperation.AUTHORISE, hash, () -> {
             Payment payment = payments.create(merchantId, amountPaise, customerToken, reference);
-            payments.start(payment.id(), BankOperation.AUTHORISE, Cause.API);
+            steps.start(payment.id(), BankOperation.AUTHORISE, Cause.API);
             return payment.id();
         });
     }
@@ -65,7 +59,7 @@ public class PaymentService {
     public Reply act(long merchantId, String key, BankOperation operation, String publicId) {
         return carryOut(merchantId, key, operation, hash(operation, publicId), () -> {
             Payment payment = find(merchantId, publicId);
-            if (!payments.start(payment.id(), operation, Cause.API)) {
+            if (!steps.start(payment.id(), operation, Cause.API)) {
                 // Thrown inside transaction 1, so the key is rolled back too and stays unused.
                 throw ApiProblem.conflict("The payment is %s, so this is not possible now."
                         .formatted(payments.get(payment.id()).state()));
@@ -95,14 +89,8 @@ public class PaymentService {
         }
         Payment payment = started.payment();
 
-        // No transaction is open here. BankClient refuses to run inside one.
-        BankKey bankKey = payment.bankKey(operation);
-        BankAnswer answer = bank.perform(bankKey, payment);
-
-        // Transaction 2: write down how it went. A timeout is not a failure, so then nothing is written.
-        if (answer instanceof BankAnswer.Known known) {
-            finisher.finish(payment.id(), bankKey, known, Cause.API);
-        }
+        // No transaction is open here. Transaction 2 is inside: it writes down how it went.
+        steps.askBank(payment, operation, Cause.API);
         return replyFrom(merchantId, key);
     }
 
