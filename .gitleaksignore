@@ -1,0 +1,3 @@
+# False alarms only, each for one exact line of one exact commit. Never add a pattern here.
+# The base64 of "test-only-key-32-bytes-long-0001", used only in tests and since replaced.
+6a619abced2347c1c0a4cfeab3f70fd0db4985e9:payment-api/src/test/resources/config/application.properties:generic-api-key:9

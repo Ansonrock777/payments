@@ -21,3 +21,27 @@ Each concept has four kinds of question: **Predict**, **Explain**, **Change** an
    thing stop you in your own editor?
    <details><summary>Answer</summary>The Claude hook blocks Claude. Your editor is not blocked, but Flyway
    checks a checksum of every applied file at start-up and refuses to run.</details>
+
+## M1 Payments and states
+
+1. **Predict:** a payment is `REFUNDING` and the bank refuses. Which state comes next, and why not `FAILED`?
+   <details><summary>Answer</summary>`CAPTURED`. The refund failed, but the payment itself did not: the
+   shop still has the money and may try again.</details>
+2. **Predict:** two requests run the guarded update at the same moment. What does each get back?
+   <details><summary>Answer</summary>One gets 1 row, the other 0. The second waits for the row lock, then
+   Postgres checks the `WHERE` again and finds the new state.</details>
+3. **Explain:** why is an API key hashed, but a webhook secret encrypted?
+   <details><summary>Answer</summary>We only check the key, so a hash is enough. We must use the secret to
+   sign, so we have to be able to read it back.</details>
+4. **Explain:** user 1 asks for user 2's payment. Why 404 and not 403?
+   <details><summary>Answer</summary>403 would say "it exists, but it is not yours". That tells user 1 which
+   IDs are real.</details>
+5. **Explain:** why does `AuditLog` refuse to run without a transaction?
+   <details><summary>Answer</summary>So the audit row and the action are saved together or not at all.</details>
+6. **Change:** add a state `DISPUTED` that can only follow `CAPTURED`. Which three places must change, and
+   which test tells you first?
+   <details><summary>Answer</summary>The enum and its table, the `CHECK` in a new migration, and the
+   hand-written list in `PaymentStateTest`, which fails first.</details>
+7. **Break:** remove `AND state = :from` from `PaymentRepository.move` and run `GuardedUpdateTest`. What do
+   you see?
+   <details><summary>Answer</summary>"Expected size: 1 but was: 10". All ten threads win.</details>

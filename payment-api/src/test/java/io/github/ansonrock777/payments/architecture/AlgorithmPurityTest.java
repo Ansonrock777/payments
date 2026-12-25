@@ -21,9 +21,7 @@ class AlgorithmPurityTest {
             .should()
             .dependOnClassesThat()
             .resideInAnyPackage("org.springframework..", "java.sql..", "javax.sql..", "tools.jackson..")
-            .because("the hand-written algorithms must stay plain Java")
-            // The first algorithm arrives in M1.2; remove this line then.
-            .allowEmptyShould(true);
+            .because("the hand-written algorithms must stay plain Java");
 
     @Test
     void algorithmsHaveNoFrameworkDependencies() {

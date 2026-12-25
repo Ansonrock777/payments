@@ -2,6 +2,17 @@
 
 Newest first. One entry per session or milestone.
 
+## 2026-12-25 · Tasks M1.1 to M1.4 Payments and states · done
+Done: shops with API keys, staff login, encrypted secrets, state machine, guarded update, history,
+`POST /payments`, `GET /payments/{id}`, audit log.
+Checks: spotless ok; mvnw verify ok (61 tests, 0 failures).
+Proved by breaking it: without `AND state = :from`, GuardedUpdateTest says "Expected size: 1 but was: 10".
+Decisions: D-017 to D-020.
+Learning: state machines, guarded update, storing secrets, audit log = explained.
+Half-done: none.
+Next: M2.1.
+Open questions for Anson: .env now also needs PAYMENTS_STAFF_PASSWORD and PAYMENTS_SECRETS_KEY.
+
 ## 2026-12-25 · Tasks M0.1 to M0.4 Setup · done
 Done: both apps start, Postgres with two roles, Flyway, Testcontainers, ArchUnit, CI, secrets scan.
 Checks: spotless ok; mvnw verify ok (21 tests, 0 failures); db scripts tried in a throwaway copy with
