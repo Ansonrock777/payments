@@ -58,7 +58,8 @@ services:
     build: { context: ., target: fake-bank }
     restart: unless-stopped
     environment:
-      BANK_CALLBACK_URL: http://api:8090/bank/callbacks
+      # A blank value turns the bank's own messages off (scripts/demo.ps1).
+      BANK_CALLBACK_URL: ${BANK_CALLBACK_URL-http://api:8090/bank/callbacks}
       PAYMENTS_BANK_CALLBACK_SECRET: ${PAYMENTS_BANK_CALLBACK_SECRET:?set it in .env (scripts/new-env.ps1 makes one)}
     ports: ["127.0.0.1:8091:8091"]
 

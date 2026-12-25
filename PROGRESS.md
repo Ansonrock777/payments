@@ -2,12 +2,28 @@
 
 Newest first. One entry per session or milestone.
 
+## 2026-12-25 · Tasks M9.1 to M9.3 README, demo, final checks · done
+Done: README with four diagrams, real numbers and "What I did not build"; docs/system-design.md; a demo that runs by itself;
+resume bullets; a reading order for the concept notes.
+Checks: mvnw verify ok (204 tests, 0 failures) and the real ledger (5 tests); console lint, types, build and Playwright
+21 of 21 on the production build; the demo ran through in 63 seconds; diagrams looked at on GitHub; gitleaks over the whole
+history: nothing found; every link and every test named in the documents exists.
+Found by running the demo: the bank's own message repaired "the bank does not answer" before the timeout (D-063). And the
+load test compared the whole database with a bank that forgets on every restart. Now it counts only its own run.
+Found before the merge: the new docs/design.md had replaced docs/DESIGN.md, because Windows sees one name. Restored from
+git, and the new file has another name (D-064).
+Decisions: D-061 to D-064.
+Learning: nothing new. Start at docs/concepts/README.md.
+Half-done: nothing.
+Next: M8.3 (AWS), only if Anson says yes.
+Open questions for Anson: AWS, yes or no? May the console checks run in CI too?
+
 ## 2026-12-25 · Tasks M8.1 and M8.2 Containers and load · done
 Done: one Dockerfile for both apps, everything with `docker compose --profile app up -d --build`, a script that makes
 .env, and a load test that also counts the money on all three sides.
 Checks: mvnw verify ok (204 tests, 0 failures). Started from a clean clone, also without the ledger. No .env in the
 image, no secret in the log of the API.
-Measured: 155 to 182 whole payments a second and about 9,500 repeats a second, 0 wrong answers in 55,286 payments. Bank,
+Measured: 155 to 182 whole payments a second and about 9,500 repeats a second (later also 7,400), 0 wrong answers in 55,286 payments. Bank,
 payments and ledger always agreed. All runs are in bench/README.md.
 Found by measuring: with 4 jobs at a time our setting slowed the ledger down (53 entries a second). With 8: 82 to 88.
 Found by running it again: the first number (182) was the best one, not the typical one. A run right after a start

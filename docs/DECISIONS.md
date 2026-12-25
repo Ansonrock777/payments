@@ -373,3 +373,28 @@ Decision: `payments.jobs.workers` is 8.
 Why: measured. The ledger caught up with 87 entries a second instead of 53, and payments were not slower.
 Rejected: more than 8. The ledger's own limit is about 96 a second.
 ADR: none.  Decided by: Claude, by measuring.
+
+## D-061 (2026-12-25, task M9.1) Diagrams in Mermaid, inside the README
+Decision: the four diagrams are text in the README. GitHub draws them.
+Why: a change to the code and to its diagram can be one pull request, and everybody sees them without another page.
+Rejected: archify. Nicer to look at, but a separate page that nobody would open and that goes out of date.
+ADR: none.  Decided by: Claude.
+
+## D-062 (2026-12-25, task M9.2) The demo is a script that checks itself
+Decision: `scripts/demo.ps1` does all six steps against the real containers and stops with an error if one goes wrong.
+Why: commands typed by hand fail in front of people, and this way the demo is one more test of the whole system.
+Rejected: a list of commands to copy; a demo with pretend output.
+ADR: none.  Decided by: Claude.
+
+## D-063 (2026-12-25, task M9.2) The demo turns the bank's own messages off
+Decision: during the demo the bank gets no address for its messages. Afterwards it gets it back.
+Why: with them, the bank tells us the result at once, and the payment is finished before the timeout. That is good, but
+nobody sees the recovery.
+Rejected: showing only the easy case.
+ADR: none.  Decided by: Claude, after the first run of the demo.
+
+## D-064 (2026-12-25, task M9.1) docs/system-design.md instead of docs/design.md
+Decision: the design document has another name than the build prompt says.
+Why: docs/DESIGN.md (the console) came first. Windows treats both names as one file, so one would replace the other.
+Rejected: renaming DESIGN.md. The rules and the console's code point to it.
+ADR: none.  Decided by: Claude, after it happened.

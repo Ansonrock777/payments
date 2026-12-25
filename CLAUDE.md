@@ -10,7 +10,7 @@ Coach first, coder second.
 - Tasks: docs/tasks.json (change only status, passes, notes).
 - Handoff: PROGRESS.md (read the newest 2 entries first).
 - Decisions: docs/DECISIONS.md and docs/adr/.
-- Look of the console: docs/DESIGN.md.
+- Look of the console: docs/DESIGN.md. How the system works: docs/system-design.md.
 
 ## Every session
 1. Read the files above. Run git status and git log --oneline -10.
@@ -45,12 +45,13 @@ When Anson asks about something, answer from the code and these files, and fix t
 ## Commands (from the repo root)
 - Format: .\mvnw.cmd spotless:check   (fix: spotless:apply)
 - All backend checks: .\mvnw.cmd verify   (needs Docker Desktop)
-- Tests with the real ledger: .\mvnw.cmd verify -Pe2e               (from M3.3)
+- Tests with the real ledger: .\mvnw.cmd verify -Pe2e   (3 minutes)
 - Speed of the rate limiters: .\mvnw.cmd test -Pbench -pl payment-api   (2 minutes)
 - Repeat a long run: .\mvnw.cmd verify "-Dit.test=LongRunIT" "-Dlongrun.seed=<seed>"
 - Database: scripts/db-up.ps1 | scripts/db-down.ps1   (needs .env: Anson runs scripts/new-env.ps1)
 - Everything: docker compose --profile app up -d --build   (needs .env and ../ledger)
 - Load test, with everything running: bench/run.ps1 pay | repeat
+- Demo, with everything running: scripts/demo.ps1 (-Auto: without waiting). It is also a test of the whole.
 - Console (ops-console/): npm run lint | typecheck | build | npx playwright test
 - Console with real failures: npm run stack, then npm run dev. API changed: see ops-console/README.md
 - Ports: API 8090, bank 8091, shop 8092, ledger 8093, Postgres 5435, console 3001
@@ -85,4 +86,5 @@ When Anson asks about something, answer from the code and these files, and fix t
 - Write files as UTF-8 without BOM. PowerShell 5.1 Set-Content garbles other characters.
 - Java networking fails when TEMP is a short path (C:\Users\ANSONM~1\...):
   pass -Djdk.net.unixdomain.tmpdir=<plain path>.
+- Windows sees design.md and DESIGN.md as one file. Look before you create one.
 - Give a Spring --option only once. Given twice, the values are joined with a comma ("4s,800ms").

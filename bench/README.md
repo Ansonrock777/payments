@@ -15,8 +15,8 @@ where the time goes. It is not what a server could do.
 
 | What | A second | p95 | Wrong answers |
 |---|---|---|---|
-| Whole payments (create, then capture) | **155 to 182** | 250 to 320 ms each | 0 in 6 runs, 55,286 payments |
-| The same capture again, with the same key | **about 9,500** | 12 ms | 0 in 2 runs, 1,164,292 repeats |
+| Whole payments (create, then capture), once warm | **155 to 182** | 250 to 320 ms each | 0 in 6 runs, 55,286 payments |
+| The same capture again, with the same key | **7,400 to 9,900** | 11 to 16 ms | 0 in 3 runs, 1,607,037 repeats |
 
 After every run the captures were counted at the bank, in our database and in the ledger. The three numbers were
 always the same, and there were no dead jobs.

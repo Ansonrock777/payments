@@ -14,6 +14,17 @@ try {
     }
     function Get-Ours($sql) { Get-Number postgres $cfg['POSTGRES_USER'] $cfg['POSTGRES_DB'] $sql }
 
+    # Bank, payments, ledger, dead jobs. Before and after, because the bank forgets everything when it restarts.
+    function Get-Captures {
+        $today = [TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([DateTime]::UtcNow, 'UTC', 'India Standard Time').ToString('yyyy-MM-dd')
+        $file = (Invoke-WebRequest -UseBasicParsing "http://localhost:8091/bank/statement?day=$today").Content
+        ($file.Trim().Split("`n").Count - 1)
+        Get-Ours "SELECT count(*) FROM payment_history WHERE from_state = 'CAPTURING' AND to_state = 'CAPTURED'"
+        Get-Number ledger-postgres ledger_owner ledger 'SELECT count(*) FROM transfers'
+        Get-Ours "SELECT count(*) FROM jobs WHERE status = 'DEAD'"
+    }
+    $before = Get-Captures
+
     # By name only, so that no password is in a command line.
     $env:STAFF_USERNAME = $cfg['PAYMENTS_STAFF_USERNAME']
     $env:STAFF_PASSWORD = $cfg['PAYMENTS_STAFF_PASSWORD']
@@ -34,13 +45,9 @@ try {
         Write-Host ("The ledger caught up: {0} entries in {1:n0} s, {2:n0} a second" -f $first, $seconds, ($first / $seconds))
     }
 
-    $today = [TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([DateTime]::UtcNow, 'UTC', 'India Standard Time').ToString('yyyy-MM-dd')
-    $file = (Invoke-WebRequest -UseBasicParsing "http://localhost:8091/bank/statement?day=$today").Content
-    Write-Host ("Captures today. Bank: {0}  Payments: {1}  Ledger: {2}  Dead jobs: {3}" -f `
-        ($file.Trim().Split("`n").Count - 1),
-        (Get-Ours "SELECT count(*) FROM payment_history WHERE from_state = 'CAPTURING' AND to_state = 'CAPTURED'"),
-        (Get-Number ledger-postgres ledger_owner ledger 'SELECT count(*) FROM transfers'),
-        (Get-Ours "SELECT count(*) FROM jobs WHERE status = 'DEAD'"))
+    $after = Get-Captures
+    Write-Host ("Captures in this run. Bank: {0}  Payments: {1}  Ledger: {2}  Dead jobs: {3}" -f `
+        ($after[0] - $before[0]), ($after[1] - $before[1]), ($after[2] - $before[2]), ($after[3] - $before[3]))
 }
 finally {
     Remove-Item Env:STAFF_PASSWORD, Env:LEDGER_USER_PASSWORD -ErrorAction SilentlyContinue

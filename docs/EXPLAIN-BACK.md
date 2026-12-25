@@ -206,3 +206,23 @@ Each concept has four kinds of question: **Predict**, **Explain**, **Change** an
 7. **Break:** remove the `.dockerignore`. What is the danger?
    <details><summary>Answer</summary>`.env` is sent to the build. One wrong `COPY . .` later, the passwords are in the
    image.</details>
+
+## M9 The whole system
+
+1. **Predict:** in demo step 2 you leave the bank's own messages on. What does the shop get after 5 seconds?
+   <details><summary>Answer</summary>200 CAPTURED. The bank's message finished the payment while the request was still
+   waiting, and the request reads the saved answer. We saw exactly that in the first run.</details>
+2. **Predict:** the app is killed before the bank was asked, not after. What does recovery hear from the bank?
+   <details><summary>Answer</summary>"Never seen". It then sends the capture with the same key.</details>
+3. **Explain:** in one minute, to somebody who does not program: why is charging exactly once hard?
+   <details><summary>Answer</summary>You send a letter "take the money" and hear nothing. Did the letter get lost, or the
+   answer? If you write again, you may pay twice. So each letter has a number, and the bank does the same number only
+   once.</details>
+4. **Explain:** who promises "exactly once", we or the bank?
+   <details><summary>Answer</summary>Both. We may ask many times. The bank must know that it is the same question.</details>
+5. **Change:** run two copies of the payment service. What works, and what does not?
+   <details><summary>Answer</summary>Jobs and payments work, because the database decides. The rate limit counts in the
+   memory of each copy, so a shop could send twice as much.</details>
+6. **Break:** change `finish` so that it adds jobs even when its `UPDATE` changed no row. What goes wrong?
+   <details><summary>Answer</summary>The bank's message and the request both add jobs. The job table refuses the second
+   one by its unique name, so there are two safety nets. Without that name, the shop would hear it twice.</details>
