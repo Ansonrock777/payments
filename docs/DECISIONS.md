@@ -312,3 +312,40 @@ Decision: `RECONCILE` waits while a bank check or ledger job from that day is op
 Why: a late entry looks like a missing one. A dead job does not finish by itself, and there a break is the right answer.
 Rejected: a fixed pause. No number is right for a ledger that was off for a day.
 ADR: none.  Decided by: the build prompt; bank checks and dead jobs by Claude.
+
+## D-051 (2026-12-25, task M7.2) "Older than this payment", not "page 2"
+Decision: the list asks for 50 payments older than the last one it has.
+Why: new payments arrive all the time, and with page numbers the rows would shift. It is also fast on a big table.
+Rejected: page numbers (E51).
+ADR: none.  Decided by: Claude.
+
+## D-052 (2026-12-25, task M7.1) Browsers may call only the staff part, and only from the console
+Decision: CORS is open for one address and only for `/admin` and `/jobs`.
+Why: a shop's API key belongs on the shop's server. If a browser cannot use it, nobody puts it into a web page.
+Rejected: allowing every address; a proxy inside Next.js (one more place that would see the password).
+ADR: none.  Decided by: Claude.
+
+## D-053 (2026-12-25, task M7.1) The login lives in memory only
+Decision: a reload signs you out, and the sign-in page says so.
+Why: what is stored in the browser can be read by any script that gets into the page.
+Rejected: localStorage; cookies with sessions (more code, and then CSRF has to be handled).
+ADR: none.  Decided by: the build prompt.
+
+## D-054 (2026-12-25, task M7.1) The console's types are made from the API
+Decision: a test writes `openapi.json`, the types are made from it, and the same test fails when the API changes.
+Why: a renamed field is found by the type check, not by staff.
+Rejected: writing the types by hand.
+ADR: none.  Decided by: the build prompt; the test by Claude.
+
+## D-055 (2026-12-25, task M7.4) The console is tested with real failures
+Decision: `npm run stack` starts a throwaway database, the bank and the API, and causes each kind of trouble for real.
+Why: made-up rows would show what we imagine. The real ones showed a mistake in the API at once (E50).
+Rejected: a mocked API.
+ADR: none.  Decided by: the build prompt.
+
+## D-056 (2026-12-25, task M7.3) The answer ends the check job
+Decision: when the bank's answer is saved, the job that would have asked again is cancelled in the same transaction.
+Why: otherwise the job of the approval woke up during the capture and asked about that one, beside the capture's own job.
+Nobody was charged twice, because both use the same bank key. But the bank got every question twice.
+Rejected: letting the job look at its own operation. It would still run for nothing on every payment.
+ADR: none.  Decided by: Claude.

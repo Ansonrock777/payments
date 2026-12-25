@@ -1,0 +1,107 @@
+@import "tailwindcss";
+
+/* docs/DESIGN.md section 4. Change it there first. */
+:root {
+  --paper: #f6f7f5;
+  --surface: #ffffff;
+  --ink: #1c2321;
+  --ink-muted: #56605c;
+  --field: #7d8682;
+  --rule: #d9dedb;
+  --accent: #1f4e8c;
+  --accent-ink: #ffffff;
+  --done: #2d6a3e;
+  --done-soft: #e4efe6;
+  --waiting: #8a4a00;
+  --waiting-soft: #f7ebd9;
+  --failed: #b3261e;
+  --failed-soft: #f8e1df;
+  --dead: #55505e;
+  --dead-soft: #e9e7ee;
+}
+
+.dark {
+  --paper: #121715;
+  --surface: #1a201e;
+  --ink: #e3e8e5;
+  --ink-muted: #a3ada8;
+  --field: #7d8884;
+  --rule: #2e3633;
+  --accent: #8db4f0;
+  --accent-ink: #0d1412;
+  --done: #8fc79a;
+  --done-soft: #1e2e22;
+  --waiting: #f0a55b;
+  --waiting-soft: #3a2a18;
+  --failed: #f2877f;
+  --failed-soft: #3a1f1d;
+  --dead: #b9b4c6;
+  --dead-soft: #2a2731;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-field: var(--field);
+  --color-rule: var(--rule);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-done: var(--done);
+  --color-done-soft: var(--done-soft);
+  --color-waiting: var(--waiting);
+  --color-waiting-soft: var(--waiting-soft);
+  --color-failed: var(--failed);
+  --color-failed-soft: var(--failed-soft);
+  --color-dead: var(--dead);
+  --color-dead-soft: var(--dead-soft);
+  --font-sans: var(--font-plex-sans);
+  --font-mono: var(--font-plex-mono);
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-plex-sans), system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* A line that we do not know anything about: 2 px wide, 6 on, 4 off. It never moves. */
+.unknown {
+  width: 2px;
+  background: repeating-linear-gradient(to bottom, var(--waiting) 0 6px, transparent 6px 10px);
+}
+
+/* Something that arrives while a person watches. */
+.arrives {
+  transition: opacity 150ms ease-out;
+}
+@starting-style {
+  .arrives {
+    opacity: 0;
+  }
+}
+
+/* Loading rows. Slow, so that it does not look like progress. */
+.loading {
+  background: var(--rule);
+  animation: fade 1.2s ease-in-out infinite alternate;
+}
+@keyframes fade {
+  to {
+    opacity: 0.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading {
+    animation: none;
+  }
+}

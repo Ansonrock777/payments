@@ -32,6 +32,11 @@ public enum JobType {
         this.backoff = new Backoff(Duration.ofSeconds(1), cap);
     }
 
+    /** 0 means never give up. */
+    public int maxAttempts() {
+        return maxAttempts;
+    }
+
     public boolean givesUpAfter(int attempts) {
         return maxAttempts > 0 && attempts >= maxAttempts;
     }

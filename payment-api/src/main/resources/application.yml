@@ -50,6 +50,9 @@ payments:
   staff:
     username: ${PAYMENTS_STAFF_USERNAME:staff}
     password: ${PAYMENTS_STAFF_PASSWORD}
+  console:
+    # The only web page that may call the staff part of the API.
+    origin: ${PAYMENTS_CONSOLE_ORIGIN:http://localhost:3001}
   # 32 random bytes in base64. Encrypts the webhook signing secrets in the database.
   secrets-key: ${PAYMENTS_SECRETS_KEY}
   bank:
