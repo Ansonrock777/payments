@@ -139,7 +139,8 @@ app fail at random, and prints a seed to repeat it. In total 204 tests, 5 more w
 
 ## Numbers
 
-Everything on one laptop (HP Victus 15, Ryzen 5 5600H, 16 GB), k6 with 50 users for 60 seconds:
+Everything on one laptop (HP Victus 15, Ryzen 5 5600H, 16 GB), k6 with 50 users for 60 seconds. Right after a start it is about half as fast, until Java
+has warmed up (90 payments a second):
 
 | What | A second | p95 | Wrong answers |
 |---|---|---|---|

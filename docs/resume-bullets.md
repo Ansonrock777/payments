@@ -7,8 +7,8 @@ Every number was measured in this repository (source in brackets). Leave out any
   against the real ledger. [`mvnw verify`, `-Pe2e`]
 - Proved crash safety by killing the real application process at 9 points of a payment: after every restart each payment
   finished correctly with one charge. [`CrashIT`, T4]
-- Load-tested 55,286 payments at 155 to 182 a second (p95 250 to 320 ms per request) on one laptop with k6: 0 wrong answers,
-  and bank, payments and ledger agreed after every run. [bench/README.md]
+- Load-tested with k6 on one laptop: 155 to 182 payments a second once warm (p95 250 to 320 ms per request), 0 wrong answers
+  in 55,286 payments, and bank, payments and ledger agreed after every run. [bench/README.md]
 - Found through measurement that the job settings held back the downstream ledger, and raised its rate from 53 to between 82
   and 88 entries a second. [bench/README.md, D-060]
 - Wrote the scheduler (binary heap), dependency sort, LRU cache and rate limiters by hand, compared token bucket and sliding
