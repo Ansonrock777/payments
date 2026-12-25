@@ -92,12 +92,19 @@
             <version>${archunit.version}</version>
             <scope>test</scope>
         </dependency>
+        <dependency>
+            <groupId>org.openjdk.jmh</groupId>
+            <artifactId>jmh-core</artifactId>
+            <version>${jmh.version}</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <properties>
         <!-- Tests with the real ledger need its repo next to this one: mvnw verify -Pe2e -->
-        <skip.tag>e2e</skip.tag>
+        <skip.tag>e2e | bench</skip.tag>
         <only.tag></only.tag>
+        <jmh.version>1.37</jmh.version>
     </properties>
 
     <profiles>
@@ -108,10 +115,38 @@
                 <only.tag>e2e</only.tag>
             </properties>
         </profile>
+        <profile>
+            <!-- Measures the rate limiters: mvnw test -Pbench -pl payment-api -->
+            <id>bench</id>
+            <properties>
+                <skip.tag></skip.tag>
+                <only.tag>bench</only.tag>
+                <test>LimiterBenchmark</test>
+            </properties>
+        </profile>
     </profiles>
 
     <build>
         <plugins>
+            <plugin>
+                <!-- Since JDK 23 annotation processors only run when they are named. JMH needs its own. -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>default-testCompile</id>
+                        <configuration>
+                            <annotationProcessorPaths>
+                                <path>
+                                    <groupId>org.openjdk.jmh</groupId>
+                                    <artifactId>jmh-generator-annprocess</artifactId>
+                                    <version>${jmh.version}</version>
+                                </path>
+                            </annotationProcessorPaths>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
             <plugin>
                 <!-- The tests start the real fake bank. `verify` in the repo root builds its jar first. -->
                 <groupId>org.apache.maven.plugins</groupId>

@@ -46,6 +46,8 @@ When Anson asks about something, answer from the code and these files, and fix t
 - Format: .\mvnw.cmd spotless:check   (fix: spotless:apply)
 - All backend checks: .\mvnw.cmd verify   (needs Docker Desktop)
 - Tests with the real ledger: .\mvnw.cmd verify -Pe2e               (from M3.3)
+- Speed of the rate limiters: .\mvnw.cmd test -Pbench -pl payment-api   (2 minutes)
+- Repeat a long run: .\mvnw.cmd verify "-Dit.test=LongRunIT" "-Dlongrun.seed=<seed>"
 - Database: scripts/db-up.ps1 | scripts/db-down.ps1   (needs .env)
 - Everything: docker compose --profile app up                       (from M8.1)
 - Console (ops-console/): npm run lint | typecheck | build | npx playwright test  (from M7)

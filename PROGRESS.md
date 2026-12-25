@@ -2,6 +2,22 @@
 
 Newest first. One entry per session or milestone.
 
+## 2026-12-25 · Tasks M5.1 and M5.2 Rate limiter · done
+Done: a token bucket for each shop, 429 with Retry-After, a sliding window to compare, a JMH benchmark, ADR-0005.
+Checks: spotless ok; mvnw verify ok (169 tests, 0 failures); mvnw test -Pbench ok.
+Proved by breaking it (6 changes, each made a test fail, all put back). The clearest ones:
+- Multiply before comparing: after a quiet year "expected: 1000 but was: 0" requests get through.
+- No lock: "expected: 1000 but was: 1334".
+- One bucket for all shops: the quiet shop is refused too.
+Measured: 34 to 37 ns for the bucket, 32 to 43 ns for the window. So speed does not decide, bursts and memory do.
+Seen on the way: after about 100,000 requests one connection to the database in Docker broke. The app answered 503
+with "try again", not 401. That is what we want.
+Decisions: D-043, D-044, ADR-0005.
+Learning: token bucket, sliding window = explained.
+Half-done: nothing. The real-ledger tests (-Pe2e) were last run in M3 and run again in M6.
+Next: M6.1.
+Open questions for Anson: none.
+
 ## 2026-12-25 · Tasks M4.1 to M4.4 Bank messages, crashes, cache · done
 Done: signed messages from the bank, crash points, the real jar killed at 9 moments, a long run with random
 faults, a cache for final answers.

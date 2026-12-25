@@ -3,6 +3,7 @@ package io.github.ansonrock777.payments.security;
 import io.github.ansonrock777.payments.common.Crypto;
 import io.github.ansonrock777.payments.merchant.Merchant;
 import io.github.ansonrock777.payments.merchant.MerchantRepository;
+import io.github.ansonrock777.payments.ratelimit.ShopLimits;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -27,9 +28,11 @@ class ApiKeyFilter extends OncePerRequestFilter {
     private static final String BEARER = "Bearer ";
 
     private final MerchantRepository merchants;
+    private final ShopLimits limits;
 
-    ApiKeyFilter(MerchantRepository merchants) {
+    ApiKeyFilter(MerchantRepository merchants, ShopLimits limits) {
         this.merchants = merchants;
+        this.limits = limits;
     }
 
     @Override
@@ -53,6 +56,12 @@ class ApiKeyFilter extends OncePerRequestFilter {
         }
         if (merchant.isEmpty()) {
             Problems.write(response, 401, "Unauthorized", "The API key is not valid.");
+            return;
+        }
+        long wait = limits.tryTake(merchant.get().id());
+        if (wait > 0) {
+            response.setHeader(HttpHeaders.RETRY_AFTER, Long.toString(wait));
+            Problems.write(response, 429, "Too many requests", "Nothing was saved. Wait, then send it again.");
             return;
         }
         SecurityContext context = SecurityContextHolder.createEmptyContext();

@@ -500,8 +500,8 @@
       "tests": [
         "T8"
       ],
-      "status": "todo",
-      "passes": false,
+      "status": "done",
+      "passes": true,
       "notes": ""
     },
     {
@@ -518,8 +518,8 @@
         "All checks green, documents updated"
       ],
       "tests": [],
-      "status": "todo",
-      "passes": false,
+      "status": "done",
+      "passes": true,
       "notes": ""
     },
     {
