@@ -2,6 +2,23 @@
 
 Newest first. One entry per session or milestone.
 
+## 2026-12-25 · Tasks M6.1 to M6.4 Scheduler and end of day · done
+Done: our own heap, a scheduler that sleeps until the next job is due (it replaces the polling loop), jobs that wait
+for others with circles refused (T9), and the end of the day: fetch the file from the bank, upload it to the ledger,
+let the ledger compare (T10).
+Checks: spotless ok; mvnw verify ok (196 tests, 0 failures); mvnw verify -Pe2e ok (5 tests with the real ledger).
+Proved by breaking it (8 changes, each made a test fail, all put back). The clearest ones:
+- Heap swaps with the wrong child: "expected: 17 but was: 19" on the first try.
+- Told before the commit instead of after: the real app does not run the new job.
+- Late ledger entries not waited for: the day is compared too early.
+Fixed in the tests: a "free" port was sometimes given to another program before the app started. And the real-ledger
+run could repeat the red result of an earlier run.
+Decisions: D-045 to D-050.
+Learning: heap, topological sort = explained. New notes: scheduler, end of day.
+Half-done: nothing.
+Next: M7.1.
+Open questions for Anson: none.
+
 ## 2026-12-25 · Tasks M5.1 and M5.2 Rate limiter · done
 Done: a token bucket for each shop, 429 with Retry-After, a sliding window to compare, a JMH benchmark, ADR-0005.
 Checks: spotless ok; mvnw verify ok (169 tests, 0 failures); mvnw test -Pbench ok.

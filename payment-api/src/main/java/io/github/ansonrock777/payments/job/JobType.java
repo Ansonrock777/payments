@@ -17,7 +17,11 @@ public enum JobType {
     /** The ledger refused a capture for good, so the customer gets the money back. */
     SAGA_REFUND(20, Duration.ofMinutes(10)),
     /** Let go of money that was held but never captured. */
-    EXPIRE_HOLD(20, Duration.ofMinutes(10));
+    EXPIRE_HOLD(20, Duration.ofMinutes(10)),
+    /** The end of the day, in three steps. */
+    FETCH_STATEMENT(0, Duration.ofMinutes(10)),
+    UPLOAD_STATEMENT(0, Duration.ofMinutes(10)),
+    RECONCILE(0, Duration.ofMinutes(10));
 
     private final int maxAttempts;
     private final Backoff backoff;

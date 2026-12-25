@@ -44,7 +44,7 @@ class LedgerCaptureJob implements JobHandler {
                 payment.captureReference(),
                 "Payment " + payment.publicId());
         return switch (ledger.deposit(PaymentJobs.ledgerCaptureKey(payment), entry)) {
-            case Written() -> new Done();
+            case Written w -> new Done();
             case TryLater(var reason, var atLeast) -> new Retry(reason, atLeast);
             case KeyConflict(var reason) -> new Dead(reason);
             case Refused(var reason) -> {

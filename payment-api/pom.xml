@@ -113,6 +113,8 @@
             <properties>
                 <skip.tag></skip.tag>
                 <only.tag>e2e</only.tag>
+                <!-- None of them has this tag, and failsafe would then report the result of the last run again. -->
+                <skipITs>true</skipITs>
             </properties>
         </profile>
         <profile>

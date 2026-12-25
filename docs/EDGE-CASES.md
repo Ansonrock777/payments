@@ -65,11 +65,13 @@ Update this file in the same pull request as the test. **Status** is `todo` or t
 | E32 | Amount is 0, negative, 1.5, "500", or larger than a `long` | Wrong or free payments | Strict JSON, validation, database check | M1.3 | research | `PaymentApiTest.aBadAmountIsRefused` |
 | E33 | One shop floods the API | Other shops are slowed down | Token bucket per shop (T8) | M5.1 | prompt | `ShopLimitsTest.T8_aShopThatFloodsUsGets429AndOthersAreFine` |
 | E34 | The clock goes backwards, or a bucket sits idle for a year | Negative tokens, or a number overflow | Never less than 0 time passed; cap before multiplying | M5.1 | research | `RateLimiterTest.aYearOfSilenceDoesNotOverflow`, `aClockThatIsSetBackNeitherTakesTokensNorBlocksTheShop` |
-| E35 | Two jobs are due at the same instant | Random order | The heap breaks ties by job ID | M6.1 | research | todo |
-| E36 | A job is cancelled while it sits in the heap | A cancelled job runs | The table is the truth: claiming it fails | M6.2 | research | todo |
-| E37 | Jobs that wait for each other in a circle | They wait for ever | Topological sort refuses the circle (T9) | M6.3 | prompt | todo |
+| E35 | Two jobs are due at the same instant | Random order | The heap breaks ties by job ID | M6.1 | research | `JobSchedulerTest.runsByTimeAndOnTheSameInstantByNumber` |
+| E36 | A job is cancelled while it sits in the heap | A cancelled job runs | The table is the truth: claiming it fails | M6.2 | research | `JobGraphTest.aJobThatIsCancelledWhileItWaitsInTheHeapDoesNotRun` |
+| E37 | Jobs that wait for each other in a circle | They wait for ever | Topological sort refuses the circle (T9) | M6.3 | prompt | `JobGraphTest.T9_aCircleIsRefusedAndNothingIsStored`, `TopologicalSortTest.aCircleIsRefusedAndNamed` |
 | E38 | A cache of size 1, or size 0 | Broken links in the list | Size 1 is tested; size 0 is refused | M4.4 | research | `LruCacheTest.sizeOneWorksAndSizeZeroIsRefused` |
-| E39 | A payment at 00:00 in India, which is 18:30 UTC the day before | It lands in the wrong day's file | Days are cut in `Asia/Kolkata` | M6.4 | research | todo |
+| E39 | A payment at 00:00 in India, which is 18:30 UTC the day before | It lands in the wrong day's file | Days are cut in `Asia/Kolkata` | M6.4 | research | `BankStatementTest.aDayEndsAtMidnightInIndia` |
+| E48 | We hand the bank's file to the ledger and die before we write its number down | The next try is refused (409), and the day is never compared | The job goes dead at once and says what to do. Nothing is guessed (D-049) | M6.4 | our own reasoning | `EndOfDayTest.aLostStatementNumberNeedsAPerson` |
+| E49 | The day is compared while an entry of that day is still on its way to the ledger | It looks missing, and staff search for money that is not lost | Comparing waits until the day's own work is done | M6.4 | prompt | `EndOfDayTest.entriesThatAreOnlyLateAreWaitedFor` |
 
 ## Who may do what
 

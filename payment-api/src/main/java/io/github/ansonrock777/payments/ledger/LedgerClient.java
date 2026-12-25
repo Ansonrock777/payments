@@ -1,13 +1,18 @@
 package io.github.ansonrock777.payments.ledger;
 
 import io.github.ansonrock777.payments.common.OutgoingHttp;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.List;
+import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.client.ClientHttpResponse;
 import org.springframework.stereotype.Component;
+import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -19,7 +24,7 @@ public class LedgerClient {
     public sealed interface Answer {}
 
     /** Written now, or already there from an earlier try with the same key. */
-    public record Written() implements Answer {}
+    public record Written(String body) implements Answer {}
 
     /** The ledger is off, busy or broken, or our own login is wrong. Nobody refused anything. */
     public record TryLater(String reason, Duration atLeast) implements Answer {}
@@ -53,14 +58,39 @@ public class LedgerClient {
         return post("/withdrawals", key, entry);
     }
 
+    /** The ledger knows a file by its content: the same one again is a {@link KeyConflict}. */
+    public Answer upload(String filename, String csv) {
+        var file = new ByteArrayResource(csv.getBytes(StandardCharsets.UTF_8)) {
+            @Override
+            public String getFilename() {
+                return filename;
+            }
+        };
+        return send(http.post()
+                .uri("/statements")
+                .contentType(MediaType.MULTIPART_FORM_DATA)
+                .body(new LinkedMultiValueMap<>(Map.of("file", List.<Object>of(file)))));
+    }
+
+    /** Safe to repeat: the ledger only looks at what is not matched yet. */
+    public Answer reconcile(long statementId) {
+        return send(http.post()
+                .uri("/reconciliations")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("statementId", statementId)));
+    }
+
     private Answer post(String path, String key, Entry entry) {
+        return send(http.post()
+                .uri(path)
+                .header("Idempotency-Key", key)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(entry));
+    }
+
+    private static Answer send(RestClient.RequestHeadersSpec<?> request) {
         try {
-            return http.post()
-                    .uri(path)
-                    .header("Idempotency-Key", key)
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(entry)
-                    .exchange((request, response) -> read(response));
+            return request.exchange((sent, response) -> read(response));
         } catch (ResourceAccessException e) {
             return new TryLater("The ledger did not answer.", null);
         } catch (RestClientException e) {
@@ -71,7 +101,7 @@ public class LedgerClient {
     private static Answer read(ClientHttpResponse response) throws java.io.IOException {
         int status = response.getStatusCode().value();
         return switch (status) {
-            case 200, 201 -> new Written();
+            case 200, 201 -> new Written(new String(response.getBody().readNBytes(8192), StandardCharsets.UTF_8));
             case 409 -> new KeyConflict("The ledger says this key was used with other data (409).");
             case 400, 404, 422 ->
                 // A wrong address in our settings gives 404 too. Only the ledger itself may refuse, or a typo

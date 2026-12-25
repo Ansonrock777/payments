@@ -7,6 +7,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
 import java.io.IOException;
+import java.time.LocalDate;
 import java.util.Locale;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -96,6 +98,12 @@ class BankController {
     @GetMapping("/bank/operations/{bankKey}")
     ResponseEntity<Result> status(@PathVariable String bankKey) {
         return ResponseEntity.of(bank.find(bankKey));
+    }
+
+    /** {@code day} looks like 2026-12-24. */
+    @GetMapping(path = "/bank/statement", produces = "text/csv;charset=UTF-8")
+    String statement(@RequestParam LocalDate day) {
+        return bank.statement(day);
     }
 
     private static Operation parse(String name) {

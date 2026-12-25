@@ -83,3 +83,4 @@ When Anson asks about something, answer from the code and these files, and fix t
 - Write files as UTF-8 without BOM. PowerShell 5.1 Set-Content garbles other characters.
 - Java networking fails when TEMP is a short path (C:\Users\ANSONM~1\...):
   pass -Djdk.net.unixdomain.tmpdir=<plain path>.
+- Give a Spring --option only once. Given twice, the values are joined with a comma ("4s,800ms").

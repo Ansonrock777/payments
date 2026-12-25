@@ -19,6 +19,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import tools.jackson.databind.json.JsonMapper;
@@ -34,14 +35,24 @@ class RunningApp implements AutoCloseable {
     private final Path log;
     private final String url;
 
-    static int freePort() throws IOException {
-        try (ServerSocket s = new ServerSocket(0)) {
-            return s.getLocalPort();
+    /**
+     * A port that stays free until the app starts and restarts. Port 0 would give one that the system may
+     * hand to any other program a moment later. It never does that with these low ones.
+     */
+    static int freePort() {
+        while (true) {
+            int port = ThreadLocalRandom.current().nextInt(20_000, 30_000);
+            try (ServerSocket s = new ServerSocket(port)) {
+                return s.getLocalPort();
+            } catch (IOException taken) {
+                // try another one
+            }
         }
     }
 
     /** @param crashAt for example "after-bank:CAPTURE", or null for a healthy app */
-    RunningApp(PostgreSQLContainer postgres, int port, String bankUrl, String ledgerUrl, String crashAt)
+    RunningApp(
+            PostgreSQLContainer postgres, int port, String bankUrl, String ledgerUrl, String crashAt, String... extra)
             throws Exception {
         url = "http://localhost:" + port;
         List<String> command = new ArrayList<>(List.of(
@@ -64,8 +75,14 @@ class RunningApp implements AutoCloseable {
                 "--payments.http.connect-timeout=500ms",
                 "--payments.http.read-timeout=500ms",
                 "--payments.jobs.lease=3s",
-                "--payments.jobs.poll-every=100ms",
-                "--payments.recovery.check-after=1500ms"));
+                "--payments.jobs.reload-every=1s",
+                "--payments.recovery.check-after=1500ms",
+                "--payments.end-of-day.cron=-"));
+        for (String option : extra) {
+            // Spring joins an option that is given twice with a comma, so the first one has to go.
+            command.removeIf(c -> c.startsWith(option.substring(0, option.indexOf('=') + 1)));
+            command.add(option);
+        }
         if (crashAt != null) {
             command.add("--spring.profiles.active=fault-test");
             command.add("--payments.crash.at=" + crashAt);

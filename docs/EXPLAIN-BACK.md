@@ -144,3 +144,26 @@ Each concept has four kinds of question: **Predict**, **Explain**, **Change** an
    <details><summary>Answer</summary>`application.yml`, `payments.rate-limit`. No code.</details>
 8. **Break:** remove `synchronized` from `tryTake`. Which test fails, and with which number?
    <details><summary>Answer</summary>`manyThreadsGetExactlyTheBurst`. We saw 1,334 instead of 1,000.</details>
+
+## M6 Scheduler and end of day
+
+1. **Predict:** a heap holds 1, 3, 2, 7, 4. You add 0. Where does it end up, and after how many swaps?
+   <details><summary>Answer</summary>At the top, after 2 swaps: with 2, then with 1.</details>
+2. **Predict:** the scheduler sleeps for 10 minutes. User 1 pays now. When does the ledger's job run?
+   <details><summary>Answer</summary>At once. The new job wakes the scheduler up after the commit.</details>
+3. **Predict:** A waits for B, B waits for A, and C waits for nobody. You save all three. What is in the table?
+   <details><summary>Answer</summary>Nothing. The whole group is refused, C too.</details>
+4. **Explain:** a job is cancelled while the heap still has it. Why is that not a problem?
+   <details><summary>Answer</summary>The heap only rings the bell. Claiming asks the table, and the table says no.</details>
+5. **Explain:** why does the last item go to the top when the smallest is taken out?
+   <details><summary>Answer</summary>The list must not get a hole. Taking the last one keeps it full, and then only one
+   path has to be repaired.</details>
+6. **Explain:** why does a payment at 00:00 in India belong to a different day in UTC?
+   <details><summary>Answer</summary>India is 5 and a half hours ahead. Midnight there is 18:30 the day before in UTC.</details>
+7. **Change:** run at most 8 jobs at a time. Which setting, and what else gets busier?
+   <details><summary>Answer</summary>`payments.jobs.workers`. The ledger and the database connections (10 in total).</details>
+8. **Break:** in `JobScheduler.load` clear the heap after reading the table instead of before. What can go wrong?
+   <details><summary>Answer</summary>A job that is saved while we read is told to the heap and then thrown away. It
+   waits until the next read, up to 10 seconds.</details>
+9. **Break:** let `RECONCILE` ignore open ledger jobs. What will staff see in the morning?
+   <details><summary>Answer</summary>Breaks for payments that are fine and only came late.</details>
