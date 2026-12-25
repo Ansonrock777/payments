@@ -102,7 +102,39 @@ In the payments list, waiting states are shortened to "Waiting for the bank", be
 state name beside it already says which kind.
 
 Causes in the timeline: `API` is "The shop asked", `CALLBACK` is "The bank told us", `RECOVERY` is
-"We asked the bank again", `SAGA` is "The ledger refused, so we gave it back".
+"We asked the bank again", `SAGA` is "The ledger refused, so we gave it back", `EXPIRY` is "Nobody
+took it in time". The cause is shown on the first step and on every waiting step that somebody
+started. "Waiting for the bank to approve" shows none, because it is the same request as "Started".
+
+Two steps go backwards, and there the usual words would confuse:
+
+| Step | Shown as |
+|---|---|
+| `REFUNDING` to `CAPTURED` | The bank refused the refund |
+| `VOIDING` to `AUTHORISED` | The bank refused to cancel |
+
+**Background work.** Names of the jobs, and what is said about each one:
+
+| Job | Shown as |
+|---|---|
+| `CHECK_BANK` | Ask the bank again |
+| `LEDGER_CAPTURE` | Write the payment into the ledger |
+| `LEDGER_REFUND` | Write the refund into the ledger |
+| `WEBHOOK` | Tell the shop |
+| `SAGA_REFUND` | Give the money back |
+| `EXPIRE_HOLD` | Let go if nobody takes the money |
+| `FETCH_STATEMENT` | Fetch the bank's file |
+| `UPLOAD_STATEMENT` | Hand the bank's file to the ledger |
+| `RECONCILE` | Compare the bank with the ledger |
+
+| Job state | Shown as |
+|---|---|
+| `READY`, never tried | "Starts 14:06:12" |
+| `READY`, tried before | "Try 3 of 8 at 14:06:12", or "Try 3 at ..." if we never give up |
+| `RUNNING` | "Running now" |
+| `DONE` | "Done 14:06:12" |
+| `CANCELLED` | "Not needed any more" |
+| `DEAD` | Dead mark, "Stopped, needs a person", and a link to Dead jobs |
 
 ## 7. Type and spacing
 
@@ -118,6 +150,13 @@ Causes in the timeline: `API` is "The shop asked", `CALLBACK` is "The bank told 
   It works from whole paise and never goes through a float.
 
 ## 8. Screens
+
+### The frame
+
+One slim line at the top of every screen, like the ledger's: "Payments" and "Dead jobs" as links, with
+an accent line under the current one. On the right "Key shortcuts on", "Dark theme" and "Sign out" as
+quiet buttons. Shortcuts can be switched off, because a person who controls the computer by voice can
+press single keys by accident (WCAG 2.1.4). The first Tab reaches "Skip to content".
 
 ### Sign in
 
@@ -159,7 +198,7 @@ What happened                                  Bank references
  o  14:03:02  Started                          Payment   bp_7f2a...
  |            The shop asked                   Capture   not yet
  o  14:03:02  Waiting for the bank to approve
- |  0.2 s
+ |
  o  14:03:02  Approved, not yet taken          Background work
  |  1 min 8 s                                  Tell the shop   try 2 of 8
  o  14:04:10  Waiting for the bank to          next 14:06:12
@@ -169,7 +208,11 @@ What happened                                  Bank references
 ```
 
 - The timeline is the main column. References and jobs sit beside it, and below it under 900 px.
+- Work that failed and is tried again, and dead work, is in medium weight. The rest is quiet.
 - An empty reference says "not yet". It is never blank.
+- The first time shows the day too, and so does every time on a new day.
+- The state in the header sits on its soft colour. This is the only place with a filled label.
+- An unknown ID: "There is no payment with this ID."
 
 ### Dead jobs
 
@@ -181,12 +224,17 @@ Tell the shop      order-117   Connection refused            8       25 Dec 13:4
 ```
 
 - Oldest first: it has been waiting longest.
+- Work that belongs to no payment, such as the bank's file, says "none" in the payment column.
+- After a retry the row goes away, so the focus moves to the title.
 - Empty: "No dead jobs. Nothing needs you."
 
 ## 9. The timeline, exactly
 
 It is an ordered list built from `payment_history`. Each item has a mark, the time, the words, the
 cause, and the line down to the next item.
+
+**How long a gap is** counts on the server's clock, because the clock of a laptop can be wrong. A gap
+under 1 s gets no words, because it is the normal case. Longer ones are shown as "42 s", "1 min 8 s", "2 h 5 min", "6 d 3 h".
 
 **Height of a line.** `24 + 12 x log2(1 + seconds)` px, never more than 120. So 1 s is 36 px, 5 s is
 55 px, and 60 s is 95 px. It uses a logarithm (each step is a doubling) because the waits run from
@@ -246,7 +294,8 @@ line would say "progress", and there may be none.
 
 - Contrast as measured above. Colour is never the only sign (1.4.1).
 - Focus is visible (2.4.7) and not hidden under the sticky header (2.4.11).
-- Targets are at least 24 by 24 px (2.5.8).
+- Targets are at least 24 by 24 px (2.5.8). On touch screens, links and buttons are 44 px high.
+- Back in the list, the focus is on the payment that was open, so j, k and Tab go on from there.
 - Real tables with captions and column headers, real links, real buttons.
 - An axe check runs in the Playwright test, in light and dark.
 - All text from the API is shown as text, never as HTML.

@@ -26,6 +26,9 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 class BankTroubleTest {
 
     @Autowired
+    JobDriver driver;
+
+    @Autowired
     ShopClient api;
 
     @Autowired
@@ -201,5 +204,20 @@ class BankTroubleTest {
         clock.advance(Duration.ofSeconds(11));
         driver.runDue(id);
         assertThat(api.read(shop, id).state()).isEqualTo("CAPTURED");
+    }
+
+    /** E50 */
+    @Test
+    void whileWeWaitExactlyOneJobAsksTheBank() {
+        String id = api.authorised(shop);
+        assertThat(driver.one(id, "CHECK_BANK").status())
+                .as("the approval is answered")
+                .isEqualTo("CANCELLED");
+        bank.plan(id + ":capture", "TIMEOUT");
+        assertThat(api.act(shop, id, "capture", "k").state()).isEqualTo("CAPTURING");
+        assertThat(driver.of(id).stream()
+                        .filter(job ->
+                                job.type().equals("CHECK_BANK") && job.status().equals("READY")))
+                .hasSize(1);
     }
 }

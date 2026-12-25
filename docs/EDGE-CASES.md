@@ -72,6 +72,7 @@ Update this file in the same pull request as the test. **Status** is `todo` or t
 | E39 | A payment at 00:00 in India, which is 18:30 UTC the day before | It lands in the wrong day's file | Days are cut in `Asia/Kolkata` | M6.4 | research | `BankStatementTest.aDayEndsAtMidnightInIndia` |
 | E48 | We hand the bank's file to the ledger and die before we write its number down | The next try is refused (409), and the day is never compared | The job goes dead at once and says what to do. Nothing is guessed (D-049) | M6.4 | our own reasoning | `EndOfDayTest.aLostStatementNumberNeedsAPerson` |
 | E49 | The day is compared while an entry of that day is still on its way to the ledger | It looks missing, and staff search for money that is not lost | Comparing waits until the day's own work is done | M6.4 | prompt | `EndOfDayTest.entriesThatAreOnlyLateAreWaitedFor` |
+| E50 | The approval is answered, and its check job wakes up while the capture is running | It asks about the capture, too early and beside the job of the capture itself | The answer and the end of its check job are saved together | M7.3 | found by looking at the console | `BankTroubleTest.whileWeWaitExactlyOneJobAsksTheBank` |
 
 ## Who may do what
 
@@ -89,3 +90,13 @@ Update this file in the same pull request as the test. **Status** is `todo` or t
 | E44 | The 7 day limit passes just as the shop captures | The hold is released while we charge | Same guard; the loser does nothing | M3.6 | research, [Stripe](https://docs.stripe.com/payments/place-a-hold-on-a-payment-method) | `ExpiryTest.theLastMomentCaptureAndTheExpiryNeverBothHappen` |
 | E45 | A leaked API key is used after it was replaced | Someone else can charge customers | Only the current key's hash is accepted | M3.7 | research | `WebhookTest.aReplacedApiKeyStopsWorkingAtOnce` |
 | E46 | A webhook is sent while its secret is being changed | The shop rejects a real message | Signed with the old and new secret during the overlap | M3.7 | research, [Standard Webhooks](https://github.com/standard-webhooks/standard-webhooks/blob/main/spec/standard-webhooks.md) | `WebhookTest.whileASecretIsBeingReplacedBothSecretsSign` |
+
+## The staff console
+
+| ID | What happens | What would go wrong | What handles it | Task | Origin | Status |
+|---|---|---|---|---|---|---|
+| E51 | New payments arrive while a person loads older ones | With page numbers, rows shift: one is shown twice, another never | "Older than this payment" instead of "page 2" | M7.2 | own | `PaymentAdminTest.showsTheNewestFirstAndOlderOnesWithoutGapsOrRepeatsEvenIfNewOnesArrive` |
+| E52 | The API stops answering while the console is open | Old data looks like new data | The data stays, with "Could not refresh. Showing 16:03:12." | M7.2 | own | `console.spec: old data stays on the screen and says that it is old` |
+| E53 | The clock of a laptop is 5 hours wrong | "Waiting for the bank for 5 h" | The API sends its own time, and the console counts from that | M7.3 | own | `console.spec: a laptop with a wrong clock still shows how long we wait` |
+| E54 | Another web page calls the staff API from a staff member's browser | It could read payments | Only the console's address is allowed (CORS), and there is no cookie to misuse | M7.1 | own | `ConsoleContractTest.onlyTheConsoleMayCallFromABrowserAndOnlyTheStaffPart` |
+| E55 | The API changes and the console does not | A screen breaks only when somebody opens it | The console's types are made from the API, and a test compares the two | M7.1 | own | `ConsoleContractTest.theConsoleKnowsTheApiAsItIsNow` |

@@ -17,7 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class JobAdmin {
 
     private static final String SELECT =
-            "SELECT j.*, p.public_id FROM jobs j LEFT JOIN payments p ON p.id = j.payment_id ";
+            "SELECT j.*, p.public_id, p.reference FROM jobs j LEFT JOIN payments p ON p.id = j.payment_id ";
 
     private final JdbcClient jdbc;
     private final JobRepository jobs;
@@ -31,11 +31,17 @@ public class JobAdmin {
         this.clock = clock;
     }
 
-    /** The newest 100. Fix those first and the rest moves up. */
+    /** The 100 that have waited longest. Fix those and the rest moves up. */
     public List<JobView> dead() {
-        return jdbc.sql(SELECT + "WHERE j.status = 'DEAD' ORDER BY j.id DESC LIMIT 100")
+        return jdbc.sql(SELECT + "WHERE j.status = 'DEAD' ORDER BY j.finished_at, j.id LIMIT 100")
                 .query(JobAdmin::map)
                 .list();
+    }
+
+    public int countDead() {
+        return jdbc.sql("SELECT count(*) FROM jobs WHERE status = 'DEAD'")
+                .query(Integer.class)
+                .single();
     }
 
     public List<JobView> ofPayment(long paymentId) {
@@ -65,12 +71,15 @@ public class JobAdmin {
     }
 
     private static JobView map(ResultSet rs, int row) throws SQLException {
+        JobType type = JobType.valueOf(rs.getString("type"));
         return new JobView(
                 rs.getLong("id"),
-                JobType.valueOf(rs.getString("type")),
+                type,
                 rs.getString("public_id"),
+                rs.getString("reference"),
                 rs.getString("status"),
                 rs.getInt("attempts"),
+                type.maxAttempts(),
                 instant(rs, "run_at"),
                 rs.getString("last_error"),
                 instant(rs, "created_at"),

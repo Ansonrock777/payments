@@ -167,3 +167,22 @@ Each concept has four kinds of question: **Predict**, **Explain**, **Change** an
    waits until the next read, up to 10 seconds.</details>
 9. **Break:** let `RECONCILE` ignore open ledger jobs. What will staff see in the morning?
    <details><summary>Answer</summary>Breaks for payments that are fine and only came late.</details>
+
+## M7 Staff console
+
+1. **Predict:** you see payments 100 to 51. Payment 101 arrives, then you click "Load older". What is the first new row?
+   <details><summary>Answer</summary>Payment 50. We ask for "older than 51", so 101 changes nothing.</details>
+2. **Predict:** the API stops while you look at the list. What do you see after a few seconds?
+   <details><summary>Answer</summary>The same rows, and "Could not refresh. Showing 16:03:12." in red.</details>
+3. **Explain:** why is part of the line in the timeline dashed?
+   <details><summary>Answer</summary>In that time nobody knew if the money was taken. A timeout is not a failure.</details>
+4. **Explain:** does CORS stop a thief with a stolen password who uses a script?
+   <details><summary>Answer</summary>No. Only browsers follow CORS. The password must be changed.</details>
+5. **Explain:** why does "Retry" not ask "Are you sure?"
+   <details><summary>Answer</summary>Every job can run twice without harm, so there is nothing to be afraid of.</details>
+6. **Change:** show 100 payments at once. What has to change?
+   <details><summary>Answer</summary>`PAGE` in `PaymentAdmin`. The console only asks if there are more.</details>
+7. **Break:** rename `amountPaise` in `PaymentAdmin`. Which check fails first?
+   <details><summary>Answer</summary>`ConsoleContractTest`. After making the types again, the type check names each screen.</details>
+8. **Break:** in `PaymentDetail` pass 0 instead of the difference between the clocks. Who sees a wrong time?
+   <details><summary>Answer</summary>Only a person whose laptop has a wrong clock. That is why it is hard to notice.</details>

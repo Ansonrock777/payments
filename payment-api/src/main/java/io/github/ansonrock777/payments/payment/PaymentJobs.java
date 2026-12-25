@@ -63,15 +63,25 @@ public class PaymentJobs {
         return payment.publicId() + ":saga";
     }
 
+    private static String checkKey(Payment payment, BankOperation operation) {
+        return payment.bankKey(operation) + ":check";
+    }
+
     /** We are about to ask the bank. If no answer is saved by then, this job asks what became of it. */
     void afterStart(Payment payment, BankOperation operation) {
-        String key = payment.bankKey(operation) + ":check";
-        jobs.add(JobType.CHECK_BANK, payment.id(), key, clock.instant().plus(checkAfter), "{}");
+        jobs.add(
+                JobType.CHECK_BANK,
+                payment.id(),
+                checkKey(payment, operation),
+                clock.instant().plus(checkAfter),
+                "{}");
     }
 
     /** Only the caller whose update changed the row may call this, so nothing is ever queued twice. */
     void afterFinish(Payment payment, BankOperation operation, boolean approved) {
         Instant now = clock.instant();
+        // Otherwise it would wake up during the next operation and ask about that one, too early and twice.
+        jobs.cancel(checkKey(payment, operation), null, now);
         if (approved) {
             switch (operation) {
                 case AUTHORISE ->

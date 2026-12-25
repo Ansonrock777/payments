@@ -50,7 +50,8 @@ When Anson asks about something, answer from the code and these files, and fix t
 - Repeat a long run: .\mvnw.cmd verify "-Dit.test=LongRunIT" "-Dlongrun.seed=<seed>"
 - Database: scripts/db-up.ps1 | scripts/db-down.ps1   (needs .env)
 - Everything: docker compose --profile app up                       (from M8.1)
-- Console (ops-console/): npm run lint | typecheck | build | npx playwright test  (from M7)
+- Console (ops-console/): npm run lint | typecheck | build | npx playwright test
+- Console with real failures: npm run stack, then npm run dev. API changed: see ops-console/README.md
 - Ports: API 8090, bank 8091, shop 8092, Postgres 5435, console 3001
 
 ## Hard rules

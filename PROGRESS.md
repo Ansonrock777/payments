@@ -2,6 +2,22 @@
 
 Newest first. One entry per session or milestone.
 
+## 2026-12-25 · Tasks M7.1 to M7.4 Staff console · done
+Done: sign-in, payments, one payment with its timeline, dead jobs with "Retry". Built from docs/DESIGN.md. Two staff
+addresses in the API: the list and the detail.
+Checks: mvnw verify ok (204 tests, 0 failures); console lint, typecheck and build ok; Playwright 21 of 21, with axe in
+light and dark. Looked at: light, dark, 375 px, loading, empty, error, old data, keyboard alone, 320 px.
+Found by looking at the screens: "Ask the bank again" was there twice while a payment waited. The check job of the
+approval was still alive and asked about the capture (E50, D-056). Fixed, with a test.
+Found by the last design check: going back lost the keyboard position, and links were too small for a finger. Fixed.
+Proved by breaking it: 6 changes, each made a test fail, all put back. One new test did not fail at first: the bug it
+was written for did not exist. The name of the test now says only what it proves.
+Decisions: D-051 to D-056.
+Learning: new note "How the console talks to the API".
+Half-done: nothing.
+Next: M8.1.
+Open questions for Anson: may the console checks run in CI too? (CI changes after M0 need a yes.)
+
 ## 2026-12-25 · Tasks M6.1 to M6.4 Scheduler and end of day · done
 Done: our own heap, a scheduler that sleeps until the next job is due (it replaces the polling loop), jobs that wait
 for others with circles refused (T9), and the end of the day: fetch the file from the bank, upload it to the ledger,
